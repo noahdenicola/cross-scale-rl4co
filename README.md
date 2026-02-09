@@ -1,54 +1,70 @@
-# 🧭 COMPASS : COMbinatorial optimization with Policy Adaptation using Latent Space Search
+# Cross-Scale RL4CO Training
 
-[![python](https://img.shields.io/badge/Python-3.8-3776AB.svg?style=flat&logo=python&logoColor=white)](https://www.python.org)
-[![jax](https://img.shields.io/badge/JAX-0.3.24-3776AB.svg?style=flat&color=green)](https://github.com/google/jax)
-[![license](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-blue.svg)](LICENSE)
-[![arXiv](https://img.shields.io/badge/arXiv-2311.13569-b31b1b.svg)](https://arxiv.org/abs/2311.13569)
+**Cross-Scale Training in Reinforcement Learning for Routing Optimisation**
 
-<p align="center">
-        <img src="statics/imgs/compass_method.png" width="700"/>
-</p>
+**Author**: Noah De Nicola  
+**Institution**: University of Cape Town  
+**Year**: 2026
 
-## Welcome to COMPASS! 👋
-This repository contains the code for the paper Combinatorial Optimization with Policy Adaptation 
-using Latent Space Search ([Chalumeau, Surana et al., 2023](https://arxiv.org/abs/2311.13569)), which was published at NeurIPS 2023.
+## Research Overview 🔬
 
-Combinatorial Optimization (CO) has a wide range of real-world applications and we introduce
-COMPASS as a general framework for solving CO problems. COMPASS learns a latent space of diverse
-policies that can be explored at inference time in order to find the best-performing strategies for
-a given instance. Practically, we use a single conditioned policy and sample the conditions from a 
-continuous latent space which results in an infinite set of policies.
+This repository contains the implementation and experimental code for a master's thesis investigating **cross-scale training** in Reinforcement Learning for Combinatorial Optimization (RL4CO).
 
-This codebase contains the implementation of COMPASS and three CO problems: traveling salesman 
-problem (TSP), capacitated vehicle routing problem (CVRP), and jobshop scheduling problem (JSSP)
-in JAX. We also provide the training and evaluation scripts for COMPASS, along with the necessary 
-checkpoints and problem dataset files. 
+### The Question
 
-NOTE: The results of EAS reported in the arXiv version is slightly different than the one reported in the
-OpenReview version as we have improved the implementation to better match the original one
-introduced in EAS (Hottung et al., 2022). Previously (in the OpenReview version), we backpropagated 
-the gradients through the whole decoder to update the embeddings instead of backpropagating only 
-through the last attention layer. This made the method significantly slower than expected. 
-This codebase contains the improved implementation of EAS, and the arXiv version of the paper 
-reports the results of EAS using this updated implementation.
+The RL4CO community has widely adopted cross-scale training—exposing models to varying instance sizes during training—based on claims that it improves generalization to large out-of-distribution problems. However, prior work found no generalization benefit at small scales. Does this practice remain justified at the scales used by contemporary methods?
+
+### What We Do
+
+We conduct the first systematic evaluation of cross-scale training at large scales (100-5000 nodes) on TSP and CVRP using [POMO](https://arxiv.org/abs/2010.16011) as the base model. Specifically, we:
+
+- **Test generalization claims**: Compare cross-scale vs. single-scale training on out-of-distribution instances up to 5000 nodes
+- **Quantify performance tradeoffs**: Measure how training distribution choices affect in-distribution vs. out-of-distribution performance
+- **Evaluate architectural interactions**: Test whether instance-aware features (scale/distance information) specifically benefit from cross-scale training
+- **Assess inference strategy limits**: Determine if policy adaptation methods ([EAS](https://arxiv.org/abs/2106.05126), [COMPASS](https://arxiv.org/abs/2311.13569)) can compensate for poor base representations at large scales
+
+**Full thesis**: [Link when available]
+
+## Attribution & Original Sources
+
+This repo builds upon the following open-source projects:
+
+### COMPASS Framework
+- **Paper**: Chalumeau et al., "Combinatorial Optimization with Policy Adaptation using Latent Space Search", NeurIPS 2023
+- **Repository**: https://github.com/instadeepai/compass
+- **Authors**: Felix Chalumeau, Shikha Surana, Clément Bonnet, Nathan Grinsztajn, Arnu Pretorius, Alexandre Laterre, Thomas D. Barrett
+- **Copyright**: © 2023 InstaDeep Ltd
+- **License**: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- **Usage**: Codebase structure and implementation framework
+
+### MEMENTO Efficient Attention
+- **Repository**: https://github.com/instadeepai/memento
+- **Copyright**: © 2024 InstaDeep Ltd
+- **Usage**: Efficient attention mechanisms (`compass/networks/efficient_*.py`)
+
+---
+
+**Modifications**: This derivative work implements POMO-based methods with cross-scale training extensions to the original COMPASS framework. The `compass/` directory structure is preserved for compatibility.
+
+**License**: This work is released under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) to comply with the ShareAlike requirement. All code is used in accordance with respective original licenses.
+
 
 ## Code Overview 📁
-The main folders and files are as follows:
 
-- `compass`: contains the implementation of the CO problems, networks, and training procedure.
-  - `/environments`: contains the implementation of the CO problems. 
-  - `/networks`: contains the implementation of the networks.
-  - `/trainers`: contains the training and validation procedures for COMPASS.
-  - `/utils`: contains the utility functions.
-- `data`: contains the problem datasets and checkpoints.
-- `experiments`: contains the training and evaluation scripts for COMPASS.
-- `statics`: contains the static files for the README.
+This repository maintains the COMPASS codebase structure:
 
-Note: we also provide the implementation of [EAS](https://arxiv.org/pdf/2106.05126.pdf) in JAX, 
-which is a baseline method for COMPASS. The implementation can be found in 
-`compass/trainers/eas_emb.py`, and the script to run EAS can be found in `experiments/eas.py`.
+- `compass/`: Core implementation
+  - `environments/`: CO problem implementations (TSP, CVRP, JSSP)
+  - `networks/`: Neural network architectures with efficient attention
+  - `trainers/`: Training procedures for POMO, COMPASS, and EAS
+  - `utils/`: Utility functions
+- `data/`: Datasets, validation sets, and trained checkpoints
+- `experiments/`: Training and evaluation scripts with configuration files
 
-## Reproducing the Results 📈
+The repository includes implementations of multiple baselines:
+- **POMO-N** (main branch): Primary research implementation 
+- **COMPASS**: Original latent space search method
+- **EAS**: Embedding adaptation baseline (`compass/trainers/eas_emb.py`)
 
 ### Installation 🛠️
 We recommend using docker to run the code. 
@@ -69,17 +85,13 @@ make docker_enter
 
 ### Training 🏋️‍
 
-To train COMPASS on a given problem, run the following command:
+To train on a given problem, run the following command:
 ```
 python experiments/train.py --config-name config_name.yaml
 ```
 where `config_name` can be changed to
 - `config_exp_tsp.yaml` for TSP
 - `config_exp_cvrp.yaml` for CVRP 
-- `config_exp_jssp.yaml` for JSSP.
-
-These config files contain additional parameters, including COMPASS, problem-related and 
-training-related hyperparameters. The default values are the ones used in the paper.
 
 ### Evaluation 📊
 We provide two different evaluation scripts:
@@ -87,14 +99,15 @@ We provide two different evaluation scripts:
 - `validate.py` which runs the evaluation of compass for the fast (small budget) setting.
 - `slowrl_validate.py` which runs the full evaluation process for compass given the entire budget of rollouts.
 
-To reproduce the TSP results reported in the paper for TSP problem size 100, run the following command:
-```
-python slowrl_validate.py --config-name config_exp_tsp.yaml slowrl.problems.load_problem=True slowrl.problems.load_path="data/validation/tsp100_test_seed1234.pkl" slowrl.problems.num_problems=10000 slowrl.environment.num_cities=100
-```
+## Acknowledgements 🙏
+
+This research was supported with Cloud TPUs
+from Google's [TPU Research Cloud](https://sites.research.google/trc/about/) (TRC) 🌤.
 
 
-## Citing COMPASS ✏️
-If you use COMPASS in your work, please cite our paper:
+## Citation ✏️
+
+If you use this work, please cite both the original COMPASS paper and this research:
 ```
 @article{compass2023,
   title={Combinatorial Optimization with Policy Adaptation using Latent Space Search},
@@ -104,17 +117,11 @@ If you use COMPASS in your work, please cite our paper:
   year={2023}
 }
 ```
-
-## Acknowledgements 🙏
-
-This research was supported with Cloud TPUs
-from Google's [TPU Research Cloud](https://sites.research.google/trc/about/) (TRC) 🌤.
-
-
-## Contributors 🤝
-
-<a href="https://github.com/felixchalumeau" title="Felix Chalumeau"><img src="https://github.com/felixchalumeau.png" height="auto" width="50" style="border-radius:50%"></a>
-<a href="https://github.com/surana01" title="Shikha Surana"><img src="https://github.com/surana01.png" height="auto" width="50" style="border-radius:50%"></a>
-<a href="https://github.com/nathangrinsztajn" title="Nathan Grinsztajn"><img src="https://github.com/nathangrinsztajn.png" height="auto" width="50" style="border-radius:50%"></a>
-<a href="https://github.com/clement-bonnet" title="Clément Bonnet"><img src="https://github.com/clement-bonnet.png" height="auto" width="50" style="border-radius:50%"></a>
-<a href="https://github.com/tomdbar" title="Thomas D. Barrett"><img src="https://github.com/tomdbar.png" height="auto" width="50" style="border-radius:50%"></a>
+```
+@mastersthesis{denicola2026cross,
+  title={Cross-Scale Training in Reinforcement Learning for Routing Optimisation},
+  author={De Nicola, Noah},
+  year={2026},
+  school={University of Cape Town}
+}
+```
