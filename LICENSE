@@ -1,3 +1,9 @@
+Copyright (c) 2026 Noah De Nicola - Cross-Scale RL4CO Training Research
+Based on COMPASS by Chalumeau et al. (2023) - https://github.com/instadeepai/compass
+Incorporates MEMENTO components - https://github.com/instadeepai/memento
+
+This work is licensed under:
+
 Attribution-NonCommercial-ShareAlike 4.0 International
 
 =======================================================================
