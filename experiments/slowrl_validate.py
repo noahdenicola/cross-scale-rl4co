@@ -12,12 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from pathlib import Path
+
 import hydra
 import jax
 import omegaconf
 from train import create_logger
 
-from compass.trainers import slowrl_validate_routing, slowrl_validate_packing
+from compass.trainers import slowrl_validate_packing, slowrl_validate_routing
 from compass.utils.logger import EnsembleLogger, NeptuneLogger, TerminalLogger
 
 
@@ -52,7 +54,6 @@ def create_logger(cfg) -> EnsembleLogger:
 )
 def run(cfg: omegaconf.DictConfig) -> None:
     # Check and configure the available devices.
-    behavior_dim = cfg.behavior_dim
     slowrl_cfg = cfg.slowrl
 
     available_devices = len(jax.local_devices())
@@ -75,7 +76,6 @@ def run(cfg: omegaconf.DictConfig) -> None:
             random_key=key,
             cfg=slowrl_cfg,
             params=None,
-            behavior_dim=behavior_dim,
             logger=logger,
         )
     else:
@@ -83,10 +83,16 @@ def run(cfg: omegaconf.DictConfig) -> None:
             random_key=key,
             cfg=slowrl_cfg,
             params=None,
-            behavior_dim=behavior_dim,
             logger=logger,
         )
     print(metrics)
+
+    checkpoint_path = slowrl_cfg.checkpointing.restore_path.split("/")
+
+    filename = checkpoint_path[-1] + ".pkl"
+    path = "data/slowrl_results/" + checkpoint_path[-2] + "/" + filename
+    print(path)
+    logger.write_artifact({filename: Path(path).as_posix()})
 
 
 if __name__ == "__main__":

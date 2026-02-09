@@ -1,29 +1,41 @@
 defaults:
   - environment: cvrp
-  - networks: cvrp
+  - networks: cvrp_pomo_compat
   - validation: config_validate_cvrp
   - slowrl: config_slowrl_cvrp
   - eas: config_eas_cvrp
 
-algo_name: "eas" # purely descriptive
+algo_name: "pomo_500_aux" # purely descriptive
 env_name: "cvrp" # purely descriptive
 
 seed: 0
 num_devices: -1
 
-num_steps: 3850000 # 4600000 # 4416500 # 20000000
+num_steps: 3150000 # 3160000 # 3150000 # 4600000 # 4416500 # 20000000
 batch_size: 8 # TODO: add check it's divisible by num_devices if needed.
-training_sample_size: 128
-behavior_dim: 16
+training_sample_size: 32
+token_dim: 1
 behavior_amplification: 100
 num_starting_positions: 20
+same_start_position: False
 
-num_jit_steps: 10
+training_sizes: [500] # [100, 150, 200, 250, 300, 400, 500]
+tour_lengths: [] # [16, 20, 23, 24.5, 26.5, 30, 32.5]
+scale_factor: 1e-4
+instance_size_freq: 1
+loss:
+  name: "pomo" # "icam", "pomo"
+  k: 20
+  beta: 0.1
+  lr: 1e-5
+  start: 3135750 # 25%
+
+num_jit_steps: 100 # must be multiples of 8, for every multiple of 8 is the number of gradient steps per instance size
 use_half_precision: False
 
 checkpoint_freq: 1000
 checkpointing:
-  directory: "checkpoints/"
+  directory: "checkpoints/cvrp/pomo_new"
   checkpoint_fname_load: "checkpoint"
   checkpoint_fname_save: "checkpoint"
   save_checkpoint: True
@@ -35,20 +47,17 @@ checkpointing:
   restore_decoder: True # Whether to load the decoder(s) from the checkpoint
   allow_cloned_across_population: True # Whether to clone the decoders
   restore_optimizer: False # Whether to load the optimizer from the checkpoint
+  restore_adapt_fn: True
 
 rollout:
   policy:
     temperature: 1
   encoder_pmap_axis: "batch" # 'pop' or 'batch'
   decoder_pmap_axis: "batch" # 'pop' or 'batch'
+  aux_info: "log_dist" # "log_dist", "bias"
 
-  decoder_conditions:
-    query: true
-    key: true
-    value: true
-
-use_poppy_objective: True
-use_poppy_hard_objective: True
+# use_poppy_objective: True
+# use_poppy_hard_objective: True
 optimizer:
   encoder:
     lr: 1e-4
@@ -56,6 +65,8 @@ optimizer:
   decoder:
     lr: 1e-4
     l2_regularization: 0
+  adapt_bias:
+    lr: 1e-4
   num_gradient_accumulation_steps: 8
 
 validation_freq: 500
@@ -65,5 +76,5 @@ logger:
     label: ""
     time_delta: 1
   neptune:
-    name: "EAS-CVRP"
+    name: "POMO-CVRP"
     project: "COMBAT"

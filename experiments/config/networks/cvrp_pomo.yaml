@@ -14,6 +14,6 @@ decoder:
   key_size: 16
   model_size: ${..encoder.model_size}
   name: "decoder"
-  query_chunk_size: 1001
-  key_chunk_size: 1001
-  eas_training: True
+  eas_training: False
+  query_chunk_size: 1000
+  key_chunk_size: 1000

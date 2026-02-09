@@ -2,16 +2,36 @@
 
 export NEPTUNE_MODE=offline
 
-python3 experiments/slowrl_validate.py --config-name config_exp_cvrp.yaml \
-    slowrl.batch_size=1 \
-    slowrl.num_chunks=4 \
-    slowrl.environment.num_nodes=1000 \
-    slowrl.environment.norm_factor=250 \
-    slowrl.problems.num_problems=128 \
-    slowrl.networks.encoder.query_chunk_size=143 \
-    slowrl.networks.encoder.key_chunk_size=143 \
-    slowrl.networks.decoder.query_chunk_size=1001 \
-    slowrl.networks.decoder.key_chunk_size=1001 \
-    slowrl.rollout.policy.temperature=1 \
-    slowrl.checkpointing.restore_path="checkpoints/cvrp/compass_final"
+# TSP
+# CONCAT
+python3 experiments/train.py --config-name config_exp_tsp.yaml num_steps=4415550
+
+# NODE
+# python3 experiments/train.py --config-name config_exp_tsp.yaml \
+#     networks=tsp_tokenized_node \
+#     validation.networks=tsp_tokenized_node \
+#     num_steps=4415550 \
+
+# # EMBED
+# python3 experiments/train.py --config-name config_exp_tsp.yaml \
+#     networks=tsp_tokenized_embed \
+#     validation.networks=tsp_tokenized_embed \
+#     num_steps=4415550 \
+
+# # CVRP
+# # CONCAT
+python3 experiments/train.py --config-name config_exp_cvrp.yaml num_steps=3093050
+
+# # NODE
+# python3 experiments/train.py --config-name config_exp_cvrp.yaml \
+#     networks=cvrp_tokenized_node \
+#     validation.networks=cvrp_tokenized_node \
+#     num_steps=3093050 \
+
+# # EMBED
+# python3 experiments/train.py --config-name config_exp_cvrp.yaml \
+#     networks=cvrp_tokenized_embed \
+#     validation.networks=cvrp_tokenized_embed \
+#     num_steps=3093050 \
+
 

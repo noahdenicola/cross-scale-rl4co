@@ -70,3 +70,32 @@ def spread_over_devices(x, devices=None, as_sharded_array=True):
 def generate_zeros_from_spec(spec: jnp.ndarray) -> jnp.ndarray:
     zeros: jnp.ndarray = jnp.zeros(spec.shape, spec.dtype)
     return zeros
+
+
+def compute_distance_matrix(points: jnp.ndarray) -> jnp.ndarray:
+    """
+    Compute the Euclidean distance matrix for a TSP instance.
+
+    Args:
+        points: Array of shape (n, 2) representing n cities with (x, y) coordinates
+
+    Returns:
+        distance_matrix: Array of shape (n, n) where element (i, j) is the
+                        Euclidean distance between city i and city j
+    """
+    # Expand dimensions to enable broadcasting
+    # points_i has shape (n, 1, 2)
+    # points_j has shape (1, n, 2)
+    points_i = jnp.expand_dims(points, axis=1)
+    points_j = jnp.expand_dims(points, axis=0)
+
+    # Compute squared differences: (n, n, 2)
+    diff = points_i - points_j
+
+    # Compute squared distances: (n, n)
+    squared_distances = jnp.sum(diff**2, axis=2)
+
+    # Take square root to get Euclidean distances
+    distance_matrix = jnp.sqrt(squared_distances)
+
+    return distance_matrix

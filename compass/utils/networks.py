@@ -15,6 +15,7 @@
 from typing import Optional, Tuple
 
 import haiku as hk
+import jax
 import jax.numpy as jnp
 
 
@@ -32,9 +33,10 @@ def get_layers_with_offset_names(cfg):
 
 
 def sync_params_and_offset(
-    current_params: hk.Params,
-    target_params: hk.Params,
+    init_params: hk.Params,
+    original_params: hk.Params,
     offset_size: int,
+    scale_factor: float = 1e-4,
     layers_names: Optional[Tuple[str, ...]] = None,
 ):
     """Init the decoder params from another decoder params.
@@ -52,8 +54,10 @@ def sync_params_and_offset(
     if layers_names is None:
         layers_names = ()
 
+    init_params = jax.tree_map(lambda x: x * scale_factor, init_params)
+
     # first: merge the params - normal decoder last to override!
-    params = hk.data_structures.merge(current_params, target_params)
+    params = hk.data_structures.merge(init_params, original_params)
 
     # cond_decoder_shapes = jax.tree_util.tree_map(
     #     lambda x: x.shape, conditioned_decoder_params
@@ -65,7 +69,7 @@ def sync_params_and_offset(
 
     for layer_name in layers_names:
 
-        layer_matrix = target_params[layer_name]["w"]
+        layer_matrix = original_params[layer_name]["w"]
 
         # print("Query matrix shape: ", layer_matrix.shape)
         # print("Query matrix: ", layer_matrix)
@@ -73,9 +77,11 @@ def sync_params_and_offset(
         offset_shape = (offset_size,) + layer_matrix.shape[1:]
         offset_matrix = jnp.zeros(shape=offset_shape)
 
-        print("Offset matrix: ", offset_matrix.shape)
+        # print("Offset matrix: ", offset_matrix.shape)
 
-        new_layer_matrix = jnp.concatenate([layer_matrix, offset_matrix], axis=0)
+        new_layer_matrix = jnp.concatenate(
+            [layer_matrix, offset_matrix], axis=0
+        )
 
         # print("New query matrix shape: ", new_layer_matrix.shape)
         # print("New query matrix: ", new_layer_matrix)
@@ -83,5 +89,60 @@ def sync_params_and_offset(
         new_params[layer_name] = {"w": new_layer_matrix}
 
     params = hk.data_structures.merge(params, new_params)
+
+    return params
+
+
+def sync_params(
+    init_params: hk.Params,
+    original_params: hk.Params,
+    scale_factor: float = 1e-4,
+):
+
+    init_params = jax.tree_map(lambda x: x * scale_factor, init_params)
+
+    # first: merge the params - normal decoder last to override!
+    params = hk.data_structures.merge(init_params, original_params)
+
+    return params
+
+
+def sync_encoder_projection_params(
+    init_params: hk.Params,
+    original_params: hk.Params,
+    offset_size: int,
+    tokenized_encoder: bool,
+    env_name: str,
+    scale_factor: float = 1e-4,
+):
+
+    init_params = jax.tree_map(lambda x: x * scale_factor, init_params)
+
+    # first: merge the params - normal decoder last to override!
+    params = hk.data_structures.merge(init_params, original_params)
+
+    layers = ["shared_encoder/~get_problem_projection/encoder"]
+
+    if env_name == "cvrp":
+        layers = [
+            "shared_encoder/~get_problem_projection/depot_encoder",
+            "shared_encoder/~get_problem_projection/nodes_encoder",
+        ]
+
+    new_params = {}
+
+    if tokenized_encoder:
+        for layer in layers:
+            proj_params = original_params[layer]["w"]
+
+            new_proj_params = init_params[layer]["w"][-offset_size:]
+
+            new_weights = jnp.concatenate(
+                [proj_params, new_proj_params], axis=0
+            )
+
+            new_params[layer] = {"w": new_weights}
+
+            params = hk.data_structures.merge(params, new_params)
 
     return params

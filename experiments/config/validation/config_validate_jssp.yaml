@@ -31,7 +31,7 @@ rollout:
     value: true
 
 checkpointing:
-  restore_path: "data/checkpoints/jssp/compass"
+  restore_path: "data/checkpoints/jssp/single"
   checkpoint_fname_load: "checkpoint"
 
 problems:

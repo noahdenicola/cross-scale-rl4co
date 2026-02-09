@@ -21,6 +21,7 @@ else:
 class Networks:  # type: ignore
     encoder_fn: hk.Transformed
     decoder_fn: hk.Transformed
+    adapt_fn: hk.Transformed
 
 
 class EncoderBase(ABC, hk.Module):
@@ -150,9 +151,6 @@ class DecoderBase(ABC, hk.Module):
             value=embeddings,
             mask=self.get_transformed_attention_mask(attention_mask),
         )  # --> [128]
-
-        if self.eas_training:
-            context = jax.lax.stop_gradient(context)
 
         attn_logits = (
             embeddings @ context.squeeze() / jnp.sqrt(self.model_size)

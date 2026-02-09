@@ -18,12 +18,15 @@
 # ==============================================================================
 """(Multi-Head) Attention module for use in Transformer architectures."""
 
+import types
 import warnings
 from typing import Optional
 
 import haiku as hk
 import jax
 import jax.numpy as jnp
+import numpy as np
+from haiku._src import basic, initializers, module
 
 from compass.networks.efficient_attention_utils import (
     efficient_dot_product_attention,

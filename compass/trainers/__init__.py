@@ -12,11 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from compass.trainers.routing.trainer_routing import Trainer as TrainerRouting
+from compass.trainers.packing.slowrl_validation_packing import (
+    slowrl_validate as slowrl_validate_packing,
+)
 from compass.trainers.packing.trainer_packing import Trainer as TrainerPacking
-
-from compass.trainers.routing.validation_routing import validate as validate_routing
-from compass.trainers.packing.validation_packing import validate as validate_packing
-
-from compass.trainers.routing.slowrl_validation_routing import slowrl_validate as slowrl_validate_routing
-from compass.trainers.packing.slowrl_validation_packing import slowrl_validate as slowrl_validate_packing
+from compass.trainers.packing.validation_packing import (
+    validate as validate_packing,
+)
+from compass.trainers.routing.slowrl_validation_routing import (
+    slowrl_validate as slowrl_validate_routing,
+)
+from compass.trainers.routing.trainer_routing_icam_loss import (
+    Trainer as TrainerRouting,
+)
+from compass.trainers.routing.validation_routing import (
+    validate as validate_routing,
+)

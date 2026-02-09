@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import functools
-from typing import Optional
 
 import chex
 import hydra
@@ -22,15 +21,14 @@ import jax.numpy as jnp
 import omegaconf
 
 import compass.trainers.routing.trainer_routing as trainer
+from compass.trainers.validation_utils import get_instances, get_params
 from compass.utils import get_metrics
-from compass.trainers.validation_utils import get_params, get_instances
 
 
 def validate(
     random_key,
     cfg: omegaconf.DictConfig,
     params: chex.ArrayTree = None,
-    behavior_dim: Optional[int] = None,
 ) -> dict:
     """Run validation on input problems.
 
@@ -48,7 +46,7 @@ def validate(
         raise NotImplementedError
 
     @functools.partial(jax.pmap, axis_name="i")
-    def run_validate(problems, start_positions, acting_keys, behavior_markers):
+    def run_validate(problems, start_positions, acting_keys):
         """Run the rollout on a batch of problems and return the episode return.
 
         Args:
@@ -69,19 +67,24 @@ def validate(
         problems = jnp.stack(jnp.split(problems, num_batches, axis=0), axis=0)
 
         print("Starting positions: ", start_positions.shape)
-        start_positions = jnp.stack(jnp.split(start_positions, num_batches, axis=0))
+        start_positions = jnp.stack(
+            jnp.split(start_positions, num_batches, axis=0)
+        )
         print("Starting positions: ", start_positions.shape)
 
         acting_keys = jnp.stack(jnp.split(acting_keys, num_batches, axis=0))
         num_problems = problems.shape[1]
 
-        print("Behavior markers: ", behavior_markers.shape)
-
         if cfg.use_augmentations:
-            problems = jax.vmap(jax.vmap(environment.get_augmentations))(problems)
+            problems = jax.vmap(jax.vmap(environment.get_augmentations))(
+                problems
+            )
 
             problems = problems.reshape(
-                num_batches, num_problems * 8, environment.get_problem_size(), -1
+                num_batches,
+                num_problems * 8,
+                environment.get_problem_size(),
+                -1,
             )
             # Note, the starting positions and acting keys are duplicated here.
             start_positions = jnp.repeat(start_positions, 8, axis=1)
@@ -93,7 +96,6 @@ def validate(
                 cfg=cfg.rollout,
                 environment=environment,
                 params=params,
-                behavior_markers=behavior_markers,
                 networks=networks,
                 problems=problems,
                 start_positions=start_positions,
@@ -124,7 +126,9 @@ def validate(
             )
 
         # Flatten batch dimension of metrics.
-        metrics = jax.tree_map(lambda x: x.reshape(*(-1,) + x.shape[2:]), metrics)
+        metrics = jax.tree_map(
+            lambda x: x.reshape(*(-1,) + x.shape[2:]), metrics
+        )
         episode_return = metrics["rewards"].sum(-1)  # [N, K, M]
 
         return episode_return
@@ -141,27 +145,16 @@ def validate(
         environment,
         params,
         cfg.num_starting_points,
+        cfg.same_start_position,
         pop_size=cfg.validation_sample_size,
-    )
-
-    behavior_markers = cfg.behavior_amplification * jax.random.uniform(
-        random_key,
-        shape=(cfg.validation_sample_size, behavior_dim),
-        minval=-1,
-        maxval=1,
     )
 
     # replicate them over the devices
     devices = jax.local_devices()
-    behavior_markers = jax.device_put_replicated(behavior_markers, devices)
 
     # run the validation episodes
-    episode_return = run_validate(
-        problems, start_positions, acting_keys, behavior_markers
-    )
+    episode_return = run_validate(problems, start_positions, acting_keys)
     all_episode_return = jnp.concatenate(episode_return, axis=0)
-
-    print("Episode return : ", all_episode_return.shape)
 
     if environment.is_reward_negative():
         ret_sign = -1
@@ -172,8 +165,10 @@ def validate(
     # Make new metrics dictionary which will be all the returned statistics.
     metrics = {
         f"{return_str}": ret_sign * all_episode_return.max((-1, -2)).mean(),
-        f"{return_str}_rand_agent": ret_sign * all_episode_return.max(-1).mean(),
-        f"{return_str}_rand_start": ret_sign * all_episode_return.max(-2).mean(),
+        f"{return_str}_rand_agent": ret_sign
+        * all_episode_return.max(-1).mean(),
+        f"{return_str}_rand_start": ret_sign
+        * all_episode_return.max(-2).mean(),
         f"{return_str}_rand_agent+start": ret_sign * all_episode_return.mean(),
     }
 

@@ -4,7 +4,7 @@ defaults:
   - validation: config_validate_jssp
   - slowrl: config_slowrl_jssp
 
-algo_name: "eas" # purely descriptive
+algo_name: "poppy_continuous" # purely descriptive
 env_name: "jssp" # purely descriptive
 
 seed: 0
@@ -60,5 +60,5 @@ logger:
     label: ""
     time_delta: 1
   neptune:
-    name: "EAS-JobShop"
+    name: "POMO-JobShop"
     project: "COMBAT"

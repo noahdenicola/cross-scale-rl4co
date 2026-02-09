@@ -10,5 +10,9 @@ myenv/
 node_modules/
 package-lock.json
 package.json
-venv/
+
+.env
+logs/
+__pycache__/
+venv
 analysis.ipynb

@@ -13,5 +13,20 @@
 # limitations under the License.
 
 from .base_large import DecoderBase, EncoderBase, Networks
-from .cvrp_large import CVRPDecoder, CVRPEncoder
-from .tsp_large import TSPDecoder, TSPEncoder
+from .cvrp_compat import CVRPCompatDecoder
+from .cvrp_large import (
+    CVRPDecoder,
+    CVRPEncoder,
+    CVRPTokenizedDecoder,
+    CVRPTokenizedEncoder,
+)
+from .cvrp_large_embed import CVRPTokenizedEncoder as CVRPEmbedTokenEncoder
+from .cvrp_large_node import CVRPTokenizedDecoder as CVRPNodeTokenDecoder
+from .cvrp_large_node import CVRPTokenizedEncoder as CVRPNodeTokenEncoder
+from .tsp_compat import AdaptationFunction, TSPCompatDecoder
+from .tsp_large import (
+    TSPDecoder,
+    TSPEncoder,
+    TSPTokenizedDecoder,
+    TSPTokenizedEncoder,
+)

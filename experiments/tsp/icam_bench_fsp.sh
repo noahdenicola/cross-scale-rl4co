@@ -2,13 +2,12 @@
 
 # Slowrl pomo
 
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.environment.num_cities=100 \
-    slowrl.problems.num_problems=10000 \
-    slowrl.batch_size=25 \
-    slowrl.num_cmaes_states=3 \
-    slowrl.same_start_position=True \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+# python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
+#     slowrl.environment.num_cities=100 \
+#     slowrl.problems.num_problems=10000 \
+#     slowrl.batch_size=25 \
+#     slowrl.same_start_position=True \
+#     # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.batch_size=16 \
@@ -17,7 +16,7 @@ python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.problems.load_problem=True \
     slowrl.problems.load_path="data/validation_sets/tsp200_n128.pkl" \
     slowrl.problems.num_problems=128 \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+    # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.batch_size=2 \
@@ -26,7 +25,7 @@ python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.problems.load_problem=True \
     slowrl.problems.load_path="data/validation_sets/tsp500_n128.pkl" \
     slowrl.problems.num_problems=128 \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+    # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.batch_size=1 \
@@ -36,17 +35,17 @@ python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.problems.load_problem=True \
     slowrl.problems.load_path="data/validation_sets/tsp1000_n128.pkl" \
     slowrl.problems.num_problems=128 \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+    # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 
 ##### temp 1 ####
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.environment.num_cities=100 \
-    slowrl.problems.num_problems=10000 \
-    slowrl.batch_size=25 \
-    slowrl.rollout.policy.temperature=1 \
-    slowrl.same_start_position=True \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+# python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
+#     slowrl.environment.num_cities=100 \
+#     slowrl.problems.num_problems=10000 \
+#     slowrl.batch_size=25 \
+#     slowrl.rollout.policy.temperature=1 \
+#     slowrl.same_start_position=True \
+#     # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.batch_size=16 \
@@ -56,7 +55,7 @@ python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.problems.load_problem=True \
     slowrl.problems.load_path="data/validation_sets/tsp200_n128.pkl" \
     slowrl.problems.num_problems=128 \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+    # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.batch_size=2 \
@@ -66,7 +65,7 @@ python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.problems.load_problem=True \
     slowrl.problems.load_path="data/validation_sets/tsp500_n128.pkl" \
     slowrl.problems.num_problems=128 \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+    # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.batch_size=1 \
@@ -77,10 +76,11 @@ python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
     slowrl.problems.load_problem=True \
     slowrl.problems.load_path="data/validation_sets/tsp1000_n128.pkl" \
     slowrl.problems.num_problems=128 \
-    slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+    # slowrl.checkpointing.restore_path="checkpoints/tsp/pomo_n"
 
 
 
 
 
  
+

@@ -12,8 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pathlib import Path
-
 import hydra
 import jax
 import omegaconf
@@ -68,17 +66,6 @@ def run(cfg: omegaconf.DictConfig) -> None:
         params=None,
         logger=logger,
     )
-
-    if metrics:
-        print(metrics)
-
-        # send slowrl results to neptune
-        checkpoint_path = eas_cfg.checkpointing.restore_path.split("/")
-
-        filename = checkpoint_path[-1] + ".pkl"
-        path = "data/slowrl_results/" + checkpoint_path[-2] + "/" + filename
-        print(path)
-        logger.write_artifact({filename: Path(path).as_posix()})
 
     for i in range(eas_cfg.budget):
         metrics_budget_i = {v: metrics[v][i] for v in metrics}

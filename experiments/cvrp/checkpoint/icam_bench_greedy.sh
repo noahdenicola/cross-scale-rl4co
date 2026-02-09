@@ -9,16 +9,16 @@ fi
 
 CHECKPOINT_NAME=$1
 
-python3 experiments/slowrl_validate.py --config-name config_exp_cvrp.yaml \
-    slowrl.environment.num_nodes=100 \
-    slowrl.environment.norm_factor=50 \
-    slowrl.rollout.policy.temperature=0 \
-    slowrl.validation_pop_size=1 \
-    slowrl.budget=1 \
-    slowrl.problems.num_problems=10000 \
-    slowrl.batch_size=25 \
-    slowrl.checkpointing.restore_path="checkpoints/cvrp/${CHECKPOINT_NAME}" \
-    algo_name="${CHECKPOINT_NAME}"
+# python3 experiments/slowrl_validate.py --config-name config_exp_cvrp.yaml \
+#     slowrl.environment.num_nodes=100 \
+#     slowrl.environment.norm_factor=50 \
+#     slowrl.rollout.policy.temperature=0 \
+#     slowrl.validation_pop_size=1 \
+#     slowrl.budget=1 \
+#     slowrl.problems.num_problems=10000 \
+#     slowrl.batch_size=25 \
+#     slowrl.checkpointing.restore_path="checkpoints/cvrp/${CHECKPOINT_NAME}" \
+#     algo_name="${CHECKPOINT_NAME}"
 
 
 python3 experiments/slowrl_validate.py --config-name config_exp_cvrp.yaml \

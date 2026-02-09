@@ -24,8 +24,14 @@ from compass.utils.data import (
     prepare_problem_batch,
 )
 from compass.utils.metrics import get_metrics
-from compass.utils.networks import get_layers_with_offset_names, sync_params_and_offset
+from compass.utils.networks import (
+    get_layers_with_offset_names,
+    sync_encoder_projection_params,
+    sync_params,
+    sync_params_and_offset,
+)
 from compass.utils.utils import (
+    compute_distance_matrix,
     fetch_from_first_device,
     generate_zeros_from_spec,
     reduce_from_devices,
