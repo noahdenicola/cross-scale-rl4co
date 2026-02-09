@@ -69,9 +69,7 @@ def validate(
         problems = jnp.stack(jnp.split(problems, num_batches, axis=0), axis=0)
 
         print("Starting positions: ", start_positions.shape)
-        start_positions = jnp.stack(
-            jnp.split(start_positions, num_batches, axis=0)
-        )
+        start_positions = jnp.stack(jnp.split(start_positions, num_batches, axis=0))
         print("Starting positions: ", start_positions.shape)
 
         acting_keys = jnp.stack(jnp.split(acting_keys, num_batches, axis=0))
@@ -80,15 +78,10 @@ def validate(
         print("Behavior markers: ", behavior_markers.shape)
 
         if cfg.use_augmentations:
-            problems = jax.vmap(jax.vmap(environment.get_augmentations))(
-                problems
-            )
+            problems = jax.vmap(jax.vmap(environment.get_augmentations))(problems)
 
             problems = problems.reshape(
-                num_batches,
-                num_problems * 8,
-                environment.get_problem_size(),
-                -1,
+                num_batches, num_problems * 8, environment.get_problem_size(), -1
             )
             # Note, the starting positions and acting keys are duplicated here.
             start_positions = jnp.repeat(start_positions, 8, axis=1)
@@ -131,9 +124,7 @@ def validate(
             )
 
         # Flatten batch dimension of metrics.
-        metrics = jax.tree_map(
-            lambda x: x.reshape(*(-1,) + x.shape[2:]), metrics
-        )
+        metrics = jax.tree_map(lambda x: x.reshape(*(-1,) + x.shape[2:]), metrics)
         episode_return = metrics["rewards"].sum(-1)  # [N, K, M]
 
         return episode_return
@@ -150,7 +141,6 @@ def validate(
         environment,
         params,
         cfg.num_starting_points,
-        same_start_position=cfg.same_start_position,
         pop_size=cfg.validation_sample_size,
     )
 
@@ -182,10 +172,8 @@ def validate(
     # Make new metrics dictionary which will be all the returned statistics.
     metrics = {
         f"{return_str}": ret_sign * all_episode_return.max((-1, -2)).mean(),
-        f"{return_str}_rand_agent": ret_sign
-        * all_episode_return.max(-1).mean(),
-        f"{return_str}_rand_start": ret_sign
-        * all_episode_return.max(-2).mean(),
+        f"{return_str}_rand_agent": ret_sign * all_episode_return.max(-1).mean(),
+        f"{return_str}_rand_start": ret_sign * all_episode_return.max(-2).mean(),
         f"{return_str}_rand_agent+start": ret_sign * all_episode_return.mean(),
     }
 

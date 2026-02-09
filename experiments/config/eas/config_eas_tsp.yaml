@@ -17,14 +17,14 @@ use_poppy_strategy: False
 budget: 1600 #3200
 imitation_coef: 0.0058 # 0.0063 (CVRP) # 0.0058 (TSP) #0.1
 optimizer:
-    learning_rate: 0.0032 # 0.0049 (CVRP) # 0.0032 (TSP) # 1e-4
-    num_gradient_accumulation_steps: 8
+  learning_rate: 0.0032 # 0.0049 (CVRP) # 0.0032 (TSP) # 1e-4
+  num_gradient_accumulation_steps: 8
 
 policy:
-  temperature: 1
+  temperature: 0.1
 
 checkpointing:
-  restore_path: "data/v1_models/tsp/pomo"
+  restore_path: "data/checkpoints/tsp/pomo"
   checkpoint_fname_load: "checkpoint"
 
 problems:

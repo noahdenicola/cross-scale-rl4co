@@ -110,7 +110,7 @@ class DecoderBase(ABC, hk.Module):
         key_size,
         model_size=128,
         name="decoder",
-        eas_training=True,
+        eas_training=False,
         key_chunk_size=100,
         query_chunk_size=100,
     ):
@@ -150,6 +150,9 @@ class DecoderBase(ABC, hk.Module):
             value=embeddings,
             mask=self.get_transformed_attention_mask(attention_mask),
         )  # --> [128]
+
+        if self.eas_training:
+            context = jax.lax.stop_gradient(context)
 
         attn_logits = (
             embeddings @ context.squeeze() / jnp.sqrt(self.model_size)

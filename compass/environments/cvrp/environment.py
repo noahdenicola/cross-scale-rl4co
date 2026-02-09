@@ -21,9 +21,13 @@ from chex import Array, PRNGKey
 from jax import random
 from jumanji import specs
 from jumanji.env import Environment
-from jumanji.environments.routing.cvrp.types import State
+from compass.environments.tsp.utils import (
+    compute_tour_length,
+    generate_start_position,
+)
 from jumanji.types import TimeStep, restart, termination, transition
 
+from jumanji.environments.routing.cvrp.types import State
 from compass.environments.cvrp.types import Observation
 from compass.environments.cvrp.utils import (
     DEPOT_IDX,
@@ -32,10 +36,6 @@ from compass.environments.cvrp.utils import (
     get_augmentations,
 )
 from compass.environments.poppy_env import PoppyEnv
-from compass.environments.tsp.utils import (
-    compute_tour_length,
-    generate_start_position,
-)
 
 
 class PoppyCVRP(Environment[State], PoppyEnv):
@@ -129,9 +129,7 @@ class PoppyCVRP(Environment[State], PoppyEnv):
             demands=problem[:, -1],
             position=jnp.int32(DEPOT_IDX),
             capacity=self.max_capacity,
-            visited_mask=jnp.zeros(self.num_nodes + 1, dtype=jnp.int8)
-            .at[DEPOT_IDX]
-            .set(1),
+            visited_mask=jnp.zeros(self.num_nodes + 1, dtype=jnp.int8).at[DEPOT_IDX].set(1),
             trajectory=jnp.zeros(self.get_episode_horizon(), jnp.int32),
             num_total_visits=jnp.int32(1),
             key=jax.random.PRNGKey(0),
@@ -140,9 +138,7 @@ class PoppyCVRP(Environment[State], PoppyEnv):
         timestep = restart(observation=self._state_to_observation(state))
         return state, timestep
 
-    def step(
-        self, state: State, action: chex.Numeric
-    ) -> Tuple[State, TimeStep]:
+    def step(self, state: State, action: chex.Numeric) -> Tuple[State, TimeStep]:
         """
         Run one timestep of the environment's dynamics.
 
@@ -162,7 +158,7 @@ class PoppyCVRP(Environment[State], PoppyEnv):
         return self.num_nodes
 
     def get_episode_horizon(self):
-        return int(1.3 * self.num_nodes)
+        return 2 * self.num_nodes
 
     def get_min_start(self) -> int:
         return 1
@@ -207,9 +203,7 @@ class PoppyCVRP(Environment[State], PoppyEnv):
             * (state.capacity - jnp.int32(state.demands[next_node]))
             + (1 - is_not_depot) * self.max_capacity,
             visited_mask=state.visited_mask.at[next_node].set(1),
-            trajectory=state.trajectory.at[state.num_total_visits].set(
-                next_node
-            ),
+            trajectory=state.trajectory.at[state.num_total_visits].set(next_node),
             num_total_visits=state.num_total_visits + 1,
             key=state.key,
         )
@@ -271,13 +265,9 @@ class PoppyCVRP(Environment[State], PoppyEnv):
         invalid_mask = state.visited_mask | (state.capacity < state.demands)
 
         # The depot is valid (0) if we are not at it, else it is invalid (1).
-        invalid_mask = invalid_mask.at[DEPOT_IDX].set(
-            jnp.int32(state.position == DEPOT_IDX)
-        )
+        invalid_mask = invalid_mask.at[DEPOT_IDX].set(jnp.int32(state.position == DEPOT_IDX))
 
-        demands = state.demands.at[...].set(
-            jnp.float32(state.demands / self.norm_factor)
-        )
+        demands = state.demands.at[...].set(jnp.float32(state.demands / self.norm_factor))
         problem = jnp.hstack([state.coordinates, demands[:, None]])
 
         return Observation(
@@ -285,9 +275,7 @@ class PoppyCVRP(Environment[State], PoppyEnv):
             position=state.position,
             capacity=state.capacity,
             action_mask=invalid_mask,
-            is_done=(state.visited_mask.sum() == self.num_nodes + 1).astype(
-                int
-            ),
+            is_done=(state.visited_mask.sum() == self.num_nodes + 1).astype(int),
         )
 
     def _state_to_timestep(self, state: State) -> TimeStep:
@@ -302,14 +290,10 @@ class PoppyCVRP(Environment[State], PoppyEnv):
         """
 
         def make_termination_timestep(state: State) -> TimeStep:
-            reward = jax.lax.cond(
-                state.visited_mask.sum() >= self.num_nodes,
-                lambda _: -compute_tour_length(
-                    state.coordinates, state.trajectory
-                ),
-                lambda _: jnp.array(-self.num_nodes * 2 * jnp.sqrt(2), float),
-                None,
-            )
+            reward = jax.lax.cond(state.visited_mask.sum() >= self.num_nodes,
+                                  lambda _: -compute_tour_length(state.coordinates, state.trajectory),
+                                  lambda _: jnp.array(-self.num_nodes * 2 * jnp.sqrt(2), float),
+                                  None)
             return termination(
                 reward=reward,
                 observation=self._state_to_observation(state),
@@ -317,8 +301,7 @@ class PoppyCVRP(Environment[State], PoppyEnv):
 
         def make_transition_timestep(state: State) -> TimeStep:
             return transition(
-                reward=jnp.float32(0),
-                observation=self._state_to_observation(state),
+                reward=jnp.float32(0), observation=self._state_to_observation(state)
             )
 
         # We compare state.num_total_visits - 2 against 2 * self.num_nodes because:

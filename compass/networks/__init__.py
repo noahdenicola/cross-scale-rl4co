@@ -13,5 +13,5 @@
 # limitations under the License.
 
 from .base_large import DecoderBase, EncoderBase, Networks
-from .cvrp_large import CVRPDecoder, CVRPEncoder, CVRPConditionedDecoder
-from .tsp_large import TSPConditionedDecoder, TSPDecoder, TSPEncoder
+from .cvrp_large import CVRPDecoder, CVRPEncoder
+from .tsp_large import TSPDecoder, TSPEncoder

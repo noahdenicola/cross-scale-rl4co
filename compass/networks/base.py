@@ -81,20 +81,14 @@ class EncoderBase(ABC, hk.Module):
             x = norm1(x + mha(query=x, key=x, value=x))
 
             mlp = hk.nets.MLP(
-                output_sizes=[
-                    self.expand_factor * self.model_size,
-                    self.model_size,
-                ],
+                output_sizes=[self.expand_factor * self.model_size, self.model_size],
                 activation=jax.nn.relu,
                 activate_final=False,
                 name=f"mlp_{i}",
             )
             # should be batch norm according to POMO
             norm2 = hk.LayerNorm(
-                axis=-1,
-                create_scale=True,
-                create_offset=True,
-                name=f"norm_{i}b",
+                axis=-1, create_scale=True, create_offset=True, name=f"norm_{i}b"
             )
             x = norm2(x + mlp(x))
 
@@ -111,14 +105,7 @@ class DecoderBase(ABC, hk.Module):
     By default, this is the decoder used by Kool et al. (arXiv:1803.08475) and Kwon et al. (arXiv:2010.16011).
     """
 
-    def __init__(
-        self,
-        num_heads,
-        key_size,
-        model_size=128,
-        name="decoder",
-        eas_training=False,
-    ):
+    def __init__(self, num_heads, key_size, model_size=128, name="decoder", eas_training=False):
         super().__init__(name=name)
         self.num_heads = num_heads
         self.key_size = key_size

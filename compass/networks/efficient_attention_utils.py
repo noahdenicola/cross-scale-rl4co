@@ -33,12 +33,16 @@ def _query_chunk_attention(
             "...qhd,...khd->...qhk", query, key, precision=precision
         )
         if bias_calc_fn is not None:
-            bias = bias_calc_fn(query_idx, chunk_idx, bias, attn_weights, calc_fn_data)
+            bias = bias_calc_fn(
+                query_idx, chunk_idx, bias, attn_weights, calc_fn_data
+            )
         if bias is not None:
             bias = jnp.einsum("...hqk->...qhk", bias)
             attn_weights = attn_weights + bias
         if mask_calc_fn is not None:
-            mask = mask_calc_fn(query_idx, chunk_idx, mask, attn_weights, calc_fn_data)
+            mask = mask_calc_fn(
+                query_idx, chunk_idx, mask, attn_weights, calc_fn_data
+            )
         if mask is not None:
             big_neg = jnp.finfo(attn_weights.dtype).min
             mask = jnp.einsum("...hqk->...qhk", mask)
@@ -60,7 +64,8 @@ def _query_chunk_attention(
         key_chunk = jax.lax.dynamic_slice(
             key,
             tuple([0] * (key.ndim - 3)) + (chunk_idx, 0, 0),
-            slice_sizes=tuple(key.shape[:-3]) + (key_chunk_size, num_heads, k_features),
+            slice_sizes=tuple(key.shape[:-3])
+            + (key_chunk_size, num_heads, k_features),
         )
         value_chunk = jax.lax.dynamic_slice(
             value,
@@ -195,7 +200,11 @@ def efficient_dot_product_attention(
                 mask,
                 tuple([0] * (mask.ndim - 3)) + (0, chunk_idx, 0),
                 slice_sizes=tuple(mask.shape[:-3])
-                + (mask.shape[-3], min(query_chunk_size, num_q), mask.shape[-1]),
+                + (
+                    mask.shape[-3],
+                    min(query_chunk_size, num_q),
+                    mask.shape[-1],
+                ),
             )
         else:
             raise TypeError(
@@ -211,7 +220,11 @@ def efficient_dot_product_attention(
                 bias,
                 tuple([0] * (bias.ndim - 3)) + (0, chunk_idx, 0),
                 slice_sizes=tuple(bias.shape[:-3])
-                + (bias.shape[-3], min(query_chunk_size, num_q), bias.shape[-1]),
+                + (
+                    bias.shape[-3],
+                    min(query_chunk_size, num_q),
+                    bias.shape[-1],
+                ),
             )
         else:
             raise TypeError(
@@ -237,6 +250,9 @@ def efficient_dot_product_attention(
         )
 
     _, res = jax.lax.scan(
-        chunk_scanner, init=0, xs=None, length=math.ceil(num_q / query_chunk_size)
+        chunk_scanner,
+        init=0,
+        xs=None,
+        length=math.ceil(num_q / query_chunk_size),
     )
     return jnp.concatenate(res, axis=-3)

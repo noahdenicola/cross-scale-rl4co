@@ -1,76 +1,50 @@
 #!/bin/bash
 
-# Slowrl pomo
+# Check if checkpoint name is provided
+if [ $# -eq 0 ]; then
+    echo "Usage: $0 <checkpoint_name>"
+    echo "Example: $0 pomo_n"
+    exit 1
+fi
 
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.environment.num_cities=100 \
-    slowrl.problems.num_problems=10000 \
-    slowrl.batch_size=25 \
-    slowrl.num_cmaes_states=3 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+CHECKPOINT_NAME=$1
 
-
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.batch_size=16 \
-    slowrl.environment.num_cities=200 \
-    slowrl.problems.load_problem=True \
-    slowrl.problems.load_path="data/validation_sets/tsp200_n128.pkl" \
-    slowrl.problems.num_problems=128 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
-
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.batch_size=2 \
-    slowrl.environment.num_cities=500 \
-    slowrl.problems.load_problem=True \
-    slowrl.problems.load_path="data/validation_sets/tsp500_n128.pkl" \
-    slowrl.problems.num_problems=128 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
-
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.batch_size=1 \
-    slowrl.environment.num_cities=1000 \
-    slowrl.problems.load_problem=True \
-    slowrl.problems.load_path="data/validation_sets/tsp1000_n128.pkl" \
-    slowrl.problems.num_problems=128 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+# python3 experiments/eas.py --config-name config_exp_tsp.yaml \
+#     eas.environment.num_cities=100 \
+#     eas.problems.num_problems=10000 \
+#     eas.batch_size=10 \
+#     eas.checkpointing.restore_path="checkpoints/tsp/${CHECKPOINT_NAME}" \
+#     algo_name="EAS-${CHECKPOINT_NAME}"
 
 
-##### temp 1 ####
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.environment.num_cities=100 \
-    slowrl.problems.num_problems=10000 \
-    slowrl.batch_size=25 \
-    slowrl.rollout.policy.temperature=1 \
-    slowrl.num_cmaes_states=3 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+# python3 experiments/eas.py --config-name config_exp_tsp.yaml \
+#     eas.batch_size=8 \
+#     eas.environment.num_cities=200 \
+#     eas.problems.load_problem=True \
+#     eas.problems.load_path="data/validation_sets/TSP200_n128.pkl" \
+#     eas.problems.num_problems=128 \
+#     eas.checkpointing.restore_path="checkpoints/tsp/${CHECKPOINT_NAME}" \
+#     algo_name="EAS-${CHECKPOINT_NAME}"
 
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.batch_size=16 \
-    slowrl.environment.num_cities=200 \
-    slowrl.rollout.policy.temperature=1 \
-    slowrl.problems.load_problem=True \
-    slowrl.problems.load_path="data/validation_sets/tsp200_n128.pkl" \
-    slowrl.problems.num_problems=128 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+# python3 experiments/eas.py --config-name config_exp_tsp.yaml \
+#     eas.batch_size=1 \
+#     eas.environment.num_cities=500 \
+#     eas.problems.load_problem=True \
+#     eas.problems.load_path="data/validation_sets/TSP500_n128.pkl" \
+#     eas.problems.num_problems=128 \
+#     eas.checkpointing.restore_path="checkpoints/tsp/${CHECKPOINT_NAME}" \
+#     algo_name="EAS-${CHECKPOINT_NAME}"
 
-python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-    slowrl.batch_size=2 \
-    slowrl.environment.num_cities=500 \
-    slowrl.rollout.policy.temperature=1 \
-    slowrl.problems.load_problem=True \
-    slowrl.problems.load_path="data/validation_sets/tsp500_n128.pkl" \
-    slowrl.problems.num_problems=128 \
-    # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+python3 experiments/eas.py --config-name config_exp_tsp.yaml \
+    eas.batch_size=1 \
+    eas.environment.num_cities=1000 \
+    eas.problems.load_problem=True \
+    eas.problems.load_path="data/validation_sets/TSP1000_n128.pkl" \
+    eas.problems.num_problems=128 \
+    eas.checkpointing.restore_path="checkpoints/tsp/${CHECKPOINT_NAME}" \
+    algo_name="EAS-${CHECKPOINT_NAME}"
 
-# python3 experiments/slowrl_validate.py --config-name config_exp_tsp.yaml \
-#     slowrl.batch_size=1 \
-#     slowrl.environment.num_cities=1000 \
-#     slowrl.problems.num_problems=128 \
-#     slowrl.rollout.policy.temperature=1 \
-#     slowrl.problems.load_problem=True \
-#     slowrl.problems.load_path="data/validation_sets/tsp1000_n128.pkl" \
-#     slowrl.problems.num_problems=128 \
-#     # slowrl.checkpointing.restore_path="checkpoints/tsp/compass_n_500_less_steps"
+
 
 
 

@@ -15,16 +15,16 @@ use_poppy_strategy: False
 
 # eas specific, hp from EAS paper
 budget: 1600 #3200
-imitation_coef: 0.0063  # CVRP
+imitation_coef: 0.0063 # CVRP
 optimizer:
-    learning_rate: 0.0049 # (CVRP)
-    num_gradient_accumulation_steps: 8
+  learning_rate: 0.0049 # (CVRP)
+  num_gradient_accumulation_steps: 8
 
 policy:
-  temperature: 1
+  temperature: 0.1
 
 checkpointing:
-  restore_path: "data/v1_models/cvrp/pomo"
+  restore_path: "data/checkpoints/cvrp/pomo"
   checkpoint_fname_load: "checkpoint"
 
 problems:

@@ -5,8 +5,6 @@ encoder:
   key_size: 16
   expand_factor: 4
   model_size: 128
-  query_chunk_size: 1001
-  key_chunk_size: 1001
 
 decoder:
   _target_: compass.networks.CVRPConditionedDecoder
@@ -14,6 +12,4 @@ decoder:
   key_size: 16
   model_size: ${..encoder.model_size}
   name: "decoder"
-  eas_training: False
-  query_chunk_size: 1001
-  key_chunk_size: 1001
+

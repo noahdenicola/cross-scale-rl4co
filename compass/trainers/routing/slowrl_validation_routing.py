@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import functools
-import pickle
 from typing import Any, Optional, Tuple
 
 import chex
@@ -167,38 +166,6 @@ def slowrl_validate(
             jnp.split(behavior_markers, num_batches, axis=0)
         )
 
-        print("problems shape:", problems.shape)
-        print("start_positions shape:", start_positions.shape)
-        print("acting_keys shape:", acting_keys.shape)
-        print("behavior_markers shape:", behavior_markers.shape)
-
-        # After the current splitting code, add:
-        original_batch_size = problems.shape[0]
-        num_chunks = (
-            cfg.num_chunks
-        )  # 2 if start_positions.shape[-1] > max_sp_per_batch else 1
-
-        if num_chunks > 1:
-            # Split starting positions and acting keys
-            sp_chunks = jnp.array_split(start_positions, num_chunks, axis=-1)
-            ak_chunks = jnp.array_split(acting_keys, num_chunks, axis=-2)
-
-            # Stack along batch dimension
-            start_positions = jnp.concatenate(sp_chunks, axis=0)
-            acting_keys = jnp.concatenate(ak_chunks, axis=0)
-
-            # Repeat other arrays to match new batch size
-            problems = jnp.concatenate([problems] * num_chunks, axis=0)
-            behavior_markers = jnp.concatenate(
-                [behavior_markers] * num_chunks, axis=0
-            )
-
-        print("post splitting")
-        print("problems shape:", problems.shape)
-        print("start_positions shape:", start_positions.shape)
-        print("acting_keys shape:", acting_keys.shape)
-        print("behavior_markers shape:", behavior_markers.shape)
-
         num_problems = problems.shape[1]
 
         if cfg.use_augmentations:
@@ -239,28 +206,6 @@ def slowrl_validate(
             xs=(problems, start_positions, acting_keys, behavior_markers),
         )
 
-        print("metrics keys:", list(metrics.keys()))
-        print("metrics['rewards'] shape:", metrics["rewards"].shape)
-
-        if num_chunks > 1:
-            metrics = jax.tree_map(
-                lambda x: jnp.concatenate(
-                    [
-                        x[
-                            i
-                            * original_batch_size : (i + 1)
-                            * original_batch_size
-                        ]
-                        for i in range(num_chunks)
-                    ],
-                    axis=-2,
-                ),  # concatenate along start_positions dimension
-                metrics,
-            )
-
-        print("metrics keys:", list(metrics.keys()))
-        print("metrics['rewards'] shape:", metrics["rewards"].shape)
-
         if cfg.use_augmentations:
             num_agents, num_start_positions = (
                 start_positions.shape[-2],
@@ -293,6 +238,14 @@ def slowrl_validate(
     environment = hydra.utils.instantiate(cfg.environment)
     if not params:
         params = get_params(cfg.checkpointing)
+        encoder_params, decoder_params = hk.data_structures.partition(
+            lambda m, n, p: "encoder" in m, params
+        )
+        if cfg.checkpointing.restore_path.split("/")[0] == "data":
+            decoder_params = jax.tree_util.tree_map(
+                lambda x: x[0], decoder_params
+            )
+        params = hk.data_structures.merge(encoder_params, decoder_params)
 
     # define the number of starting points
     if cfg.num_starting_points < 0:
@@ -308,7 +261,6 @@ def slowrl_validate(
         environment,
         params,
         cfg.num_starting_points,
-        cfg.same_start_position,
         pop_size=cfg.validation_pop_size,
     )
 
@@ -454,11 +406,7 @@ def slowrl_validate(
         episode_return = run_validate(
             problems, start_positions, acting_keys, behavior_markers
         )
-        print("pre concant", episode_return.shape)
-
         episode_return = jnp.concatenate(episode_return, axis=0)
-
-        print("post concat", episode_return.shape)
 
         if use_cmaes:
             # sort behavior markers based on the perf we got
@@ -611,18 +559,5 @@ def slowrl_validate(
         print("Used budget: ", used_budget)
 
         log(metrics, used_budget, logger, "slowrl")
-
-    # trainer
-    data = ret_sign * best_episode_return
-
-    checkpoint_path = cfg.checkpointing.restore_path.split("/")
-
-    filename = checkpoint_path[-1] + ".pkl"
-    print(filename)
-
-    path = "data/slowrl_results/" + checkpoint_path[-2] + "/" + filename
-
-    with open(path, "wb") as f:
-        pickle.dump(data.tolist(), f)
 
     return metrics

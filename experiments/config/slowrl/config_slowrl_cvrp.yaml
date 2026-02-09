@@ -9,14 +9,12 @@ problem_seed: 0
 batch_size: 32 #32 #64 #4 #8 #64 # Todo: ensure num_problems, batch_size and num_devices are compatible
 validation_pop_size: 16 #16 #32
 ref_pop_size: 16 #16 #32
-num_chunks: 1 # number of chunks to handle s.p. in when memory overhead issues, must 
 
 behavior_amplification: ${..behavior_amplification}
 
 use_augmentations: False #False # going to multiply by 8 the nb of evaluations
 
 num_starting_points: -1
-same_start_position: False
 compute_expensive_metrics: False
 
 budget: 1600 # increased budget because no augmentation
@@ -24,7 +22,7 @@ budget: 1600 # increased budget because no augmentation
 shift_scale: 0
 
 cmaes_sigma: 100.0
-num_cmaes_states: 2
+num_cmaes_states: 3
 
 new_acting_keys: True
 update_behavior_markers: True
@@ -36,7 +34,7 @@ strategy: behavior-cmaes # "greedy-rollouts" # none, "naive-rollouts", "behavior
 
 rollout:
   policy:
-    temperature: 0.1
+    temperature: 0
   encoder_pmap_axis: "batch" # 'pop' or 'batch'
   decoder_pmap_axis: "batch" # 'pop' or 'batch'
 
@@ -46,10 +44,10 @@ rollout:
     value: true
 
 checkpointing:
-  restore_path: "checkpoints/cvrp/compass_new"
+  restore_path: "data/checkpoints/cvrp/compass"
   checkpoint_fname_load: "checkpoint"
 
 problems:
   load_problem: False #True
   load_path: "data/validation_sets/vrp150_test_small_seed1235.pkl"
-  num_problems: 128 #1024 # 1024
+  num_problems: 1024 #1024 # 1024

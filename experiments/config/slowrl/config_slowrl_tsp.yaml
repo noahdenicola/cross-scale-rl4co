@@ -6,18 +6,15 @@ num_devices: -1 # Inherit from main.
 use_half_precision: False
 problem_seed: 0
 
-batch_size: 32 #4 #8 #64 # Todo: ensure num_problems, batch_size and num_devices are compatible
+batch_size: 64 #4 #8 #64 # Todo: ensure num_problems, batch_size and num_devices are compatible
 validation_pop_size: 16
 ref_pop_size: 16
-
-num_chunks: 1 # number of chunks to handle s.p. in when memory overhead issues
 
 behavior_amplification: ${..behavior_amplification}
 
 use_augmentations: False #False # going to multiply by 8 the nb of evaluations
 
-num_starting_points: -1 # removing s.p.
-same_start_position: False
+num_starting_points: -1
 compute_expensive_metrics: False
 
 budget: 1600 # increased budget because no augmentation
@@ -25,7 +22,7 @@ budget: 1600 # increased budget because no augmentation
 shift_scale: 0
 
 cmaes_sigma: 100.0
-num_cmaes_states: 2
+num_cmaes_states: 3
 
 new_acting_keys: True
 update_behavior_markers: True
@@ -37,7 +34,7 @@ strategy: behavior-cmaes # "greedy-rollouts" # none, "naive-rollouts", "behavior
 
 rollout:
   policy:
-    temperature: 0.1 # might be better to use 1 for small tsp
+    temperature: 0 # might be better to use 1 for small tsp
   encoder_pmap_axis: "batch" # 'pop' or 'batch'
   decoder_pmap_axis: "batch" # 'pop' or 'batch'
 
@@ -47,10 +44,10 @@ rollout:
     value: true
 
 checkpointing:
-  restore_path: "checkpoints/tsp/compass_new"
+  restore_path: "data/checkpoints/tsp/compass"
   checkpoint_fname_load: "checkpoint" # "checkpoint"
 
 problems:
   load_problem: False #True
   load_path: "data/validation_sets/tsp150_test_small_seed1235.pkl"
-  num_problems: 128 #1000 #1024 # 1024
+  num_problems: 1024 #1000 #1024 # 1024

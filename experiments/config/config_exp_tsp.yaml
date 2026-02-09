@@ -5,38 +5,32 @@ defaults:
   - slowrl: config_slowrl_tsp
   - eas: config_eas_tsp
 
-algo_name: "compass_500" # purely descriptive
+algo_name: "eas" # purely descriptive
 env_name: "tsp" # purely descriptive
 
 seed: 0
 num_devices: -1
 
-num_steps: 5500000 # 5650000 # 4600000 # 4416500 # 20000000
+num_steps: 5500000 # 4600000 # 4416500 # 20000000
 batch_size: 8 # TODO: add check it's divisible by num_devices if needed.
-training_sample_size: 32
+training_sample_size: 128
 behavior_dim: 16
 behavior_amplification: 100
 num_starting_positions: 20
-same_start_position: False # False
 
-num_jit_steps: 100
+num_jit_steps: 10
 use_half_precision: False
-
-loss: "compass" # "poppy"
-training_sizes: [500] # [100, 150, 200, 250, 300, 400, 500]
-tour_lengths: [] #[8, 9.5, 11, 12, 13, 15.5, 17]
-instance_size_freq: 1
 
 checkpoint_freq: 1000
 checkpointing:
-  directory: "checkpoints/tsp/compass_new"
+  directory: "checkpoints/"
   checkpoint_fname_load: "checkpoint"
   checkpoint_fname_save: "checkpoint"
   save_checkpoint: True
-  intermediate_saving_frequency: 50000
+  intermediate_saving_frequency: 100000
   keep_best_checkpoint: False
   overwrite_checkpoints: True
-  restore_path: "checkpoints/tsp/pomo_500" # Path to a checkpoint to be loaded (False -> do not load anything)
+  restore_path: "data/checkpoints/tsp/pomo" # Path to a checkpoint to be loaded (False -> do not load anything)
   restore_encoder: True # Whether to load the encoder from the checkpoint
   restore_decoder: True # Whether to load the decoder(s) from the checkpoint
   allow_cloned_across_population: True # Whether to clone the decoders
@@ -64,12 +58,12 @@ optimizer:
     l2_regularization: 0
   num_gradient_accumulation_steps: 8
 
-validation_freq: 50000
+validation_freq: 500
 
 logger:
   terminal:
     label: ""
     time_delta: 1
   neptune:
-    name: "COMPASS-TSP"
+    name: "EAS-TSP"
     project: "COMBAT"

@@ -12,14 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pathlib import Path
-
 import hydra
 import jax
 import omegaconf
 from train import create_logger
 
-from compass.trainers import slowrl_validate_packing, slowrl_validate_routing
+from compass.trainers import slowrl_validate_routing, slowrl_validate_packing
 from compass.utils.logger import EnsembleLogger, NeptuneLogger, TerminalLogger
 
 
@@ -89,13 +87,6 @@ def run(cfg: omegaconf.DictConfig) -> None:
             logger=logger,
         )
     print(metrics)
-
-    checkpoint_path = slowrl_cfg.checkpointing.restore_path.split("/")
-
-    filename = checkpoint_path[-1] + ".pkl"
-    path = "data/slowrl_results/" + checkpoint_path[-2] + "/" + filename
-    print(path)
-    logger.write_artifact({filename: Path(path).as_posix()})
 
 
 if __name__ == "__main__":

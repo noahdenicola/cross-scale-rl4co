@@ -24,12 +24,7 @@ from compass.environments.poppy_env import PoppyEnv
 
 
 def get_start_positions(
-    environment,
-    start_key,
-    num_start_positions,
-    num_problems,
-    num_agents,
-    same_start_position: bool = False,
+    environment, start_key, num_start_positions, num_problems, num_agents
 ):
     """Generate the starting positions for each problem-agent pair.
 
@@ -55,9 +50,7 @@ def get_start_positions(
             environment.get_min_start(), environment.get_max_start() + 1
         )
         start_positions = (
-            start_positions[None, None]
-            .repeat(num_problems, 0)
-            .repeat(num_agents, 1)
+            start_positions[None, None].repeat(num_problems, 0).repeat(num_agents, 1)
         )
         num_start_positions = environment.get_problem_size()
     else:
@@ -69,9 +62,6 @@ def get_start_positions(
         ).repeat(
             num_agents, axis=1
         )  # make sure agents have same starting keys
-
-    if same_start_position:
-        start_positions = jnp.zeros_like(start_positions)
 
     return num_start_positions, start_positions
 
@@ -90,9 +80,7 @@ def get_acting_keys(act_key, num_start_positions, num_problems, num_agents):
         acting_key: M acting keys for each problem-agent pair ([N, K, M, 2]).
     """
     if num_start_positions is None:
-        return random.split(act_key, num_problems * num_agents).reshape(
-            (num_problems, num_agents, -1)
-        )
+        return random.split(act_key, num_problems * num_agents).reshape((num_problems, num_agents, -1))
 
     acting_keys = random.split(
         act_key, num_problems * num_agents * num_start_positions
@@ -107,7 +95,6 @@ def prepare_problem_batch(
     num_problems: int,
     num_agents: int,
     num_start_positions: int,
-    same_start_position: bool,
     duplicate_problems_on_each_device: bool = False,
 ) -> Tuple[chex.Array, chex.Array, chex.Array]:
     """Prepare a batch of problems.
@@ -136,12 +123,7 @@ def prepare_problem_batch(
     )
 
     num_start_positions, start_positions = get_start_positions(
-        environment,
-        start_key,
-        num_start_positions,
-        num_problems,
-        num_agents,
-        same_start_position,
+        environment, start_key, num_start_positions, num_problems, num_agents
     )
 
     acting_keys = get_acting_keys(

@@ -21,10 +21,10 @@ import jax.random as random
 import omegaconf
 
 from compass.utils import (
+    spread_over_devices,
     get_acting_keys,
     get_start_positions,
-    prepare_problem_batch,
-    spread_over_devices,
+    prepare_problem_batch
 )
 
 
@@ -39,8 +39,7 @@ def get_params(cfg: omegaconf.DictConfig):
     cfg.checkpoint_fname_load = os.path.splitext(cfg.checkpoint_fname_load)[0]
     if cfg.restore_path:
         with open(
-            os.path.join(cfg.restore_path, cfg.checkpoint_fname_load + ".pkl"),
-            "rb",
+            os.path.join(cfg.restore_path, cfg.checkpoint_fname_load + ".pkl"), "rb"
         ) as f:
             saved_state = pickle.load(f)
         return saved_state.params
@@ -50,9 +49,7 @@ def get_params(cfg: omegaconf.DictConfig):
         )
 
 
-def load_instances(
-    cfg, key, environment, num_start_positions, num_agents, batch_size=None
-):
+def load_instances(cfg, key, environment, num_start_positions, num_agents, batch_size=None):
     """Load problems instances from the given file and generate start positions and acting keys.
 
     Args:
@@ -74,21 +71,13 @@ def load_instances(
     devices = jax.local_devices()
     if len(problems) % len(devices) != 0 and batch_size:
         extra_problems = len(problems) % len(devices)
-        while (len(problems) + extra_problems) % (
-            len(devices) * batch_size
-        ) != 0:
+        while (len(problems) + extra_problems) % (len(devices) * batch_size) != 0:
             extra_problems += len(devices)
-        problems = jnp.concatenate(
-            [problems, problems[:extra_problems]], axis=0
-        )
+        problems = jnp.concatenate([problems, problems[:extra_problems]], axis=0)
 
     start_key, act_key = random.split(key, 2)
     num_start_positions, start_positions = get_start_positions(
-        environment,
-        start_key,
-        num_start_positions,
-        problems.shape[0],
-        num_agents,
+        environment, start_key, num_start_positions, problems.shape[0], num_agents
     )
     acting_keys = get_acting_keys(
         act_key, num_start_positions, problems.shape[0], num_agents
@@ -97,16 +86,7 @@ def load_instances(
     return problems, start_positions, acting_keys
 
 
-def get_instances(
-    cfg,
-    key,
-    environment,
-    params,
-    num_start_positions,
-    same_start_position: bool,
-    pop_size,
-    batch_size=None,
-):
+def get_instances(cfg, key, environment, params, num_start_positions, pop_size, batch_size=None):
     """Get the problem instances, start positions, and acting keys.
 
     Args:
@@ -132,19 +112,16 @@ def get_instances(
         problems = spread_over_devices(problems)
         start_positions = spread_over_devices(start_positions)
         acting_keys = spread_over_devices(acting_keys)
-        if same_start_position:
-            start_positions = jnp.zeros_like(start_positions)
     else:
         num_devices = len(jax.local_devices())
         problems, start_positions, acting_keys = jax.vmap(
-            prepare_problem_batch, in_axes=(0, None, None, None, None, None)
+            prepare_problem_batch, in_axes=(0, None, None, None, None)
         )(
             jax.random.split(key, num_devices),
             environment,
             cfg.num_problems // num_devices,
             num_agents,
             num_start_positions,
-            same_start_position,
         )
 
     return problems, start_positions, acting_keys

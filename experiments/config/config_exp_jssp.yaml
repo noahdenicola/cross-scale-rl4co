@@ -4,7 +4,7 @@ defaults:
   - validation: config_validate_jssp
   - slowrl: config_slowrl_jssp
 
-algo_name: "compass" # purely descriptive
+algo_name: "eas" # purely descriptive
 env_name: "jssp" # purely descriptive
 
 seed: 0
@@ -60,5 +60,5 @@ logger:
     label: ""
     time_delta: 1
   neptune:
-    name: "COMPASS-JobShop"
+    name: "EAS-JobShop"
     project: "COMBAT"

@@ -63,9 +63,7 @@ def load_checkpoint(cfg):
     if cfg.checkpointing.restore_path and cfg.checkpointing.restore_decoder:
         # If the number of decoders is smaller than the population size, clone the decoders till
         # the population size, else, copy the decoders until the current population size.
-        old_population_size = jax.tree_util.tree_leaves(saved_decoder)[0].shape[
-            0
-        ]
+        old_population_size = jax.tree_util.tree_leaves(saved_decoder)[0].shape[0]
         if old_population_size == cfg.training_sample_size:
             decoder_params = saved_decoder
         elif (
@@ -73,9 +71,9 @@ def load_checkpoint(cfg):
             and cfg.checkpointing.allow_cloned_across_population
         ):
             decoder_params = jax.tree_map(
-                lambda x: jnp.concatenate(
-                    [x] * cfg.training_sample_size, axis=0
-                )[: cfg.training_sample_size],
+                lambda x: jnp.concatenate([x] * cfg.training_sample_size, axis=0)[
+                    : cfg.training_sample_size
+                ],
                 saved_decoder,
             )
         elif (
@@ -91,7 +89,14 @@ def load_checkpoint(cfg):
                 )
             )
         else:
-            decoder_params = saved_decoder
+            raise ValueError(
+                "Decoder contains params for {} agents, current population size is {}."
+                "Load a training state with decoder params for {} agents.".format(
+                    old_population_size,
+                    cfg.training_sample_size,
+                    cfg.training_sample_size,
+                )
+            )
 
         # If we have the same number of devices as the number of saved keys, use the saved keys,
         # else, generate random keys.
@@ -111,15 +116,7 @@ def load_checkpoint(cfg):
                 saved_state.extras.update({"best_reward": 1e-6})
             extras = saved_state.extras
 
-    return (
-        encoder_params,
-        decoder_params,
-        optimizer_state,
-        keys,
-        num_steps,
-        extras,
-    )
-
+    return encoder_params, decoder_params, optimizer_state, keys, num_steps, extras
 
 def load_checkpoint_packing(cfg):
     params = None
@@ -133,11 +130,11 @@ def load_checkpoint_packing(cfg):
             cfg.checkpointing.checkpoint_fname_load
         )[0]
         with open(
-            os.path.join(
-                cfg.checkpointing.restore_path,
-                cfg.checkpointing.checkpoint_fname_load + ".pkl",
-            ),
-            "rb",
+                os.path.join(
+                    cfg.checkpointing.restore_path,
+                    cfg.checkpointing.checkpoint_fname_load + ".pkl",
+                ),
+                "rb",
         ) as f:
             saved_state = pickle.load(f)
 
@@ -152,21 +149,12 @@ def load_checkpoint_packing(cfg):
                 def _change_bd_weights(x):
                     if x.shape[0] == 144:
                         x *= jnp.concatenate(
-                            (
-                                jnp.ones((128, 512), float),
-                                jnp.zeros((16, 512), float),
-                            ),
-                            axis=0,
-                        )
+                            (jnp.ones((128, 512), float), jnp.zeros((16, 512), float)), axis=0)
 
                     return x
 
-                critic_decoder_params = jax.tree_map(
-                    _change_bd_weights, params.critic_decoder
-                )
-                actor_decoder_params = jax.tree_map(
-                    _change_bd_weights, params.actor_decoder
-                )
+                critic_decoder_params = jax.tree_map(_change_bd_weights, params.critic_decoder)
+                actor_decoder_params = jax.tree_map(_change_bd_weights, params.actor_decoder)
                 params = JobShopParams(
                     critic_encoder=params.critic_encoder,
                     critic_decoder=critic_decoder_params,
@@ -193,9 +181,7 @@ def create_checkpoint_directory(cfg, logger=None):
     if logger:
         with Path(directory + "/config.yaml").open("w+") as f:
             OmegaConf.save(cfg, f)
-        logger.write_artifact(
-            {"config": Path(directory + "/config.yaml").as_posix()}
-        )
+        logger.write_artifact({"config": Path(directory + "/config.yaml").as_posix()})
 
 
 def save_checkpoint(cfg, training_state, logger=None, fname_prefix=""):
@@ -209,8 +195,7 @@ def save_checkpoint(cfg, training_state, logger=None, fname_prefix=""):
     """
     directory = cfg.checkpointing.directory
     filename = (
-        fname_prefix
-        + os.path.splitext(cfg.checkpointing.checkpoint_fname_save)[0]
+        fname_prefix + os.path.splitext(cfg.checkpointing.checkpoint_fname_save)[0]
     )
     path_name = os.path.join(directory, filename)
     overwrite_checkpoints = cfg.checkpointing.overwrite_checkpoints

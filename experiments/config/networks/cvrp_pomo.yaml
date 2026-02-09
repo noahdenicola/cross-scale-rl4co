@@ -5,11 +5,15 @@ encoder:
   key_size: 16
   expand_factor: 4
   model_size: 128
+  query_chunk_size: 501
+  key_chunk_size: 501
 
 decoder:
   _target_: compass.networks.CVRPDecoder
   num_heads: 8
   key_size: 16
   model_size: ${..encoder.model_size}
-  eas_training: False
   name: "decoder"
+  query_chunk_size: 1001
+  key_chunk_size: 1001
+  eas_training: True

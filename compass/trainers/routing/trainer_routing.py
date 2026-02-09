@@ -12,17 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import functools
-import time
 from typing import Tuple
 
-import acme
 import chex
+import omegaconf
+import functools
+import time
+import acme
 import haiku as hk
 import hydra
 import jax
 import jax.numpy as jnp
-import omegaconf
 import optax
 import rlax
 from chex import Array
@@ -32,25 +32,23 @@ from jumanji.types import TimeStep
 import compass.trainers.routing.validation_routing as validation
 from compass.environments import PoppyEnv
 from compass.networks import DecoderBase, EncoderBase, Networks
-from compass.trainers.trainer_utils import (
-    ActingState,
-    Information,
-    Observation,
-    set_policy,
-)
-from compass.trainers.trainer_utils import (
-    TrainingStateRouting as TrainingState,
-)
 from compass.utils import (
     create_checkpoint_directory,
+    load_checkpoint,
+    save_checkpoint,
+    prepare_problem_batch,
+    get_layers_with_offset_names,
+    sync_params_and_offset,
     fetch_from_first_device,
     generate_zeros_from_spec,
-    get_layers_with_offset_names,
-    load_checkpoint,
-    prepare_problem_batch,
     reduce_from_devices,
-    save_checkpoint,
-    sync_params_and_offset,
+)
+from compass.trainers.trainer_utils import (
+    Observation,
+    Information,
+    ActingState,
+    TrainingStateRouting as TrainingState,
+    set_policy,
 )
 
 
@@ -140,24 +138,7 @@ def init_training_state(
         extras,
     ) = load_checkpoint(cfg)
 
-    compass_cond = cfg.checkpointing.restore_path not in [
-        "data/checkpoints/tsp/compass",
-        "data/checkpoints/cvrp/compass",
-        "checkpoints/tsp/compass_train",
-        "checkpoints/cvrp/compass_train",
-        "checkpoints/tsp/compass_poppy_train",
-        "checkpoints/cvrp/compass_poppy_train",
-        "checkpoints/tsp/compass_n_500_at_4800000",
-        "checkpoints/tsp/compass_n_500_at_5250000",
-    ]
-
-    print(cfg.checkpointing.restore_path)
-
-    if cfg.checkpointing.restore_path in [
-        "data/checkpoints/cvrp/pomo",
-        "data/checkpoints/tsp/pomo",
-    ]:
-        decoder_params = jax.tree_util.tree_map(lambda x: x[0], decoder_params)
+    decoder_params = jax.tree_util.tree_map(lambda x: x[0], decoder_params)
 
     # retrieve spec of the environment
     environment_spec = acme.make_environment_spec(environment)
@@ -171,13 +152,11 @@ def init_training_state(
     )
 
     if not encoder_params:
-        encoder_params = networks.encoder_fn.init(
-            encoder_key, _dummy_obs.problem
-        )
+        encoder_params = networks.encoder_fn.init(encoder_key, _dummy_obs.problem)
 
     # create the conditioned decoder from the learned encoder
-    conditioned_decoder_params = decoder_params
-    if (decoder_params is not None) and compass_cond:
+    conditioned_decoder_params = None
+    if decoder_params is not None:
         # needed to create the decoders params
         _dummy_embeddings = networks.encoder_fn.apply(
             encoder_params, _dummy_obs.problem
@@ -245,9 +224,7 @@ def init_training_state(
             shp = p.shape
 
             # split the parameters to put them on the different devices
-            p = list(
-                p.reshape(cfg.num_devices, shp[0] // cfg.num_devices, *shp[1:])
-            )
+            p = list(p.reshape(cfg.num_devices, shp[0] // cfg.num_devices, *shp[1:]))
 
             return jax.device_put_sharded(p, devices)
 
@@ -259,9 +236,7 @@ def init_training_state(
         )
 
     # merge the params dict into a single one
-    params = hk.data_structures.merge(
-        encoder_params, conditioned_decoder_params
-    )
+    params = hk.data_structures.merge(encoder_params, conditioned_decoder_params)
 
     # if not created from the checkpoints - init the optimizer
     if not optimizer_state:
@@ -269,8 +244,6 @@ def init_training_state(
         optimizer_state = get_optimizer(cfg.optimizer).init(
             fetch_from_first_device(params)
         )
-
-    extras["instance_size_index"] = jnp.array([0])
 
     training_state = TrainingState(
         params=params,
@@ -327,16 +300,12 @@ def generate_trajectory(
 
         # take action
         if policy_temperature > 0:
-            action = rlax.softmax(temperature=policy_temperature).sample(
-                key, logits
-            )
+            action = rlax.softmax(temperature=policy_temperature).sample(key, logits)
         else:
             action = rlax.greedy().sample(key, logits)
 
         # compute the logprob - used by Reinforce
-        logprob = rlax.softmax(temperature=1).logprob(
-            sample=action, logits=logits
-        )
+        logprob = rlax.softmax(temperature=1).logprob(sample=action, logits=logits)
 
         return action, logprob
 
@@ -424,27 +393,19 @@ def rollout(
         problems = jax.lax.all_gather(problems, "i", axis=0).reshape(
             -1, *problems.shape[1:]
         )
-        start_positions = jax.lax.all_gather(
-            start_positions, "i", axis=0
-        ).reshape(-1, *start_positions.shape[1:])
+        start_positions = jax.lax.all_gather(start_positions, "i", axis=0).reshape(
+            -1, *start_positions.shape[1:]
+        )
         acting_keys = jax.lax.all_gather(acting_keys, "i", axis=0).reshape(
             -1, *acting_keys.shape[1:]
         )
 
     if cfg.decoder_pmap_axis == "batch" and cfg.encoder_pmap_axis == "pop":
-        raise NotImplementedError(
-            "This is an efficient configuration and thus, not implemented."
-        )
+        raise NotImplementedError("This is an efficient configuration and thus, not implemented.")
 
-    @functools.partial(
-        jax.vmap, in_axes=(0, 0, None, None, 0, 0)
-    )  # over N problems
-    @functools.partial(
-        jax.vmap, in_axes=(None, None, None, 0, 0, 0)
-    )  # over K agents - behaviors
-    @functools.partial(
-        jax.vmap, in_axes=(None, None, None, None, 0, 0)
-    )  # M starting pos.
+    @functools.partial(jax.vmap, in_axes=(0, 0, None, None, 0, 0))  # over N problems
+    @functools.partial(jax.vmap, in_axes=(None, None, None, 0, 0, 0))  # over K agents - behaviors
+    @functools.partial(jax.vmap, in_axes=(None, None, None, None, 0, 0))  # M starting pos.
     def generate_trajectory_fn(
         problem,
         embeddings,
@@ -479,14 +440,14 @@ def rollout(
     return acting_state, (traj, info)
 
 
-def compass_calculate_loss(traj, info, scale_factor) -> chex.Array:
+def calculate_loss(traj, info) -> chex.Array:
     """Calculate the loss of our population.
 
     For each (problem, instance) couple, train the strictly best agent (i.e., best latent vector).
     If there is a tie, no agent is trained.
     """
     # sum rewards over the traj
-    returns = scale_factor * traj.reward.sum(-1)  # [N, K, M, t] --> [N, K, M]
+    returns = traj.reward.sum(-1)  # [N, K, M, t] --> [N, K, M]
 
     # extract and sum the logprobs over the traj
     logprob_traj = info.extras["logprob"].sum(-1)  # [N, K, M, t] --> [N, K, M]
@@ -520,48 +481,6 @@ def compass_calculate_loss(traj, info, scale_factor) -> chex.Array:
     return loss
 
 
-def calculate_loss(traj, info, scale_factor, use_poppy="pomo") -> chex.Array:
-    returns = scale_factor * traj.reward.sum(-1)  # [N, K, M, t] --> [N, K, M]
-    logprob_traj = info.extras["logprob"].sum(-1)  # [N, K, M, t] --> [N, K, M]
-
-    # Calculate advantages.
-    if returns.shape[-1] > 1 and use_poppy != "poppy":
-        advantages = returns - returns.mean(-1, keepdims=True)
-    else:
-        advantages = returns
-
-    if use_poppy == "poppy_with_pomo_baseline":
-        train_idxs = returns.argmax(axis=1, keepdims=True)
-        advantages = jnp.take_along_axis(advantages, train_idxs, axis=1)
-        logprob_traj = jnp.take_along_axis(logprob_traj, train_idxs, axis=1)
-
-    elif use_poppy == "poppy":
-        sorted_idxs = jnp.argsort(returns, axis=1)  # [N, K, M]
-
-        # Get the indices of the maximum and second maximum return
-        max_idxs = sorted_idxs[:, -1:, :]  # [N, 1, M]
-        second_max_idxs = sorted_idxs[:, -2:-1, :]  # [N, 1, M]
-
-        # Get the maximum and second maximum returns
-        max_returns = jnp.take_along_axis(
-            returns, max_idxs, axis=1
-        )  # [N, 1, M]
-        second_max_returns = jnp.take_along_axis(
-            returns, second_max_idxs, axis=1
-        )  # [N, 1, M]
-
-        # Calculate advantages as the difference between the maximum and second maximum returns
-        advantages = max_returns - second_max_returns  # [N, 1, M]
-
-        # Here, we still take the log probabilities along the max return path
-        logprob_traj = jnp.take_along_axis(
-            logprob_traj, max_idxs, axis=1
-        )  # [N, 1, M]
-
-    loss = -jnp.mean(advantages * logprob_traj)
-    return loss
-
-
 class Trainer:
     def __init__(
         self,
@@ -575,40 +494,9 @@ class Trainer:
         self.environment = hydra.utils.instantiate(cfg.environment)
         self.networks = get_networks(cfg.networks)
         create_checkpoint_directory(cfg, self.logger)
-        self.training_state = init_training_state(
-            cfg, self.networks, self.environment
-        )
-        if cfg.loss == "poppy":
-            self.compute_loss = functools.partial(
-                calculate_loss, use_poppy="poppy"
-            )
-        else:
-            self.compute_loss = compass_calculate_loss
+        self.training_state = init_training_state(cfg, self.networks, self.environment)
 
         self.cfg.validation.num_devices = self.cfg.num_devices
-
-        # training instance sizes
-        self.instance_sizes = []
-        if cfg.training_sizes[-1] == -1:
-            for i in range(
-                cfg.training_sizes[0],
-                cfg.training_sizes[1] + cfg.training_sizes[2],
-                cfg.training_sizes[2],
-            ):
-                self.instance_sizes.append(i)
-        else:
-            self.instance_sizes = cfg.training_sizes
-
-        self.tour_lengths = {}
-        if len(cfg.tour_lengths) > 0:
-            for i, size in enumerate(self.instance_sizes):
-                self.tour_lengths.update({str(size): cfg.tour_lengths[i]})
-
-        self.norm_factors = []
-        for size in self.instance_sizes:
-            self.norm_factors.append(int(((size - 100) / 50) * 10 + 50))
-
-        self.sgd_step_funcs = []
 
         if (
             self.cfg.validation.use_augmentations
@@ -618,8 +506,6 @@ class Trainer:
                 "Knapsack's problem instances cannot be augmented, set "
                 "'use_augmentations' in config.validate to False."
             )
-
-    def get_sgd_step(self, environment):
 
         def sgd_step(training_state):
             """Apply a gradient step.
@@ -637,16 +523,12 @@ class Trainer:
 
             # define fn to rollout and compute loss
             def loss_and_output(
-                params,
-                behavior_markers,
-                problems,
-                start_positions,
-                acting_keys,
+                params, behavior_markers, problems, start_positions, acting_keys
             ):
                 # rollout all decoders on all pbs/starting points
                 state, (traj, info) = rollout(
                     cfg=self.cfg.rollout,
-                    environment=environment,
+                    environment=self.environment,
                     params=params,
                     behavior_markers=behavior_markers,
                     networks=self.networks,
@@ -659,35 +541,22 @@ class Trainer:
                 #  - traj.observation.is_done = [0,0,...,0,1,1,...] with the first 1 at the terminal step.
                 #  - we want to mask everything *after* the last step, hence the roll & setting the
                 #    first step to always (obviously) not be done.
-                is_done = (
-                    jnp.roll(traj.observation.is_done, 1, axis=-1)
-                    .at[..., 0]
-                    .set(0)
-                )
+                is_done = (jnp.roll(traj.observation.is_done, 1, axis=-1).at[..., 0].set(0))
                 info.extras["logprob"] *= 1 - is_done
 
                 # get loss
-                # scale returns for large instances
-                if len(self.tour_lengths) > 0:
-                    base = self.tour_lengths["100"]
-                    scale_factor = (
-                        base
-                        / self.tour_lengths[str(environment.get_problem_size())]
-                    )
-                else:
-                    scale_factor = 1
-                loss = self.compute_loss(traj, info, scale_factor)
+                loss = calculate_loss(traj, info)
 
                 # Log loss and returns.
                 info.metrics["loss"] = loss
 
                 episode_return = traj.reward.sum(-1)  # [N, K, M]
-                if environment.is_reward_negative():
+                if self.environment.is_reward_negative():
                     ret_sign = -1
                 else:
                     ret_sign = 1
 
-                return_str = environment.get_reward_string()
+                return_str = self.environment.get_reward_string()
 
                 # store metrics
                 info.metrics[f"{return_str}"] = (
@@ -721,9 +590,7 @@ class Trainer:
                 duplicate_problems_on_each_device = False
 
             if self.cfg.rollout.decoder_pmap_axis == "pop":
-                num_agents = (
-                    self.cfg.training_sample_size // self.cfg.num_devices
-                )
+                num_agents = self.cfg.training_sample_size // self.cfg.num_devices
             else:
                 num_agents = self.cfg.training_sample_size
 
@@ -734,11 +601,10 @@ class Trainer:
             # prepare set of instances and starting positions
             problems, start_positions, acting_keys = prepare_problem_batch(
                 prng_key=problem_key,
-                environment=environment,
+                environment=self.environment,
                 num_problems=num_problems,
                 num_agents=num_agents,
                 num_start_positions=self.cfg.num_starting_positions,
-                same_start_position=self.cfg.same_start_position,
                 duplicate_problems_on_each_device=duplicate_problems_on_each_device,
             )
 
@@ -747,14 +613,8 @@ class Trainer:
 
             # sample behavior markers
             key, subkey = jax.random.split(key)
-            behavior_markers = (
-                self.cfg.behavior_amplification
-                * jax.random.uniform(
-                    subkey,
-                    shape=training_state.behavior_markers.shape,
-                    minval=-1,
-                    maxval=1,
-                )
+            behavior_markers = cfg.behavior_amplification * jax.random.uniform(
+                subkey, shape=training_state.behavior_markers.shape, minval=-1, maxval=1
             )
 
             # get gradients
@@ -793,72 +653,27 @@ class Trainer:
 
             return training_state, info.metrics
 
-        return sgd_step
-
-    def train(self):  # noqa: CCR001
-        """Main method of the trainer class. Handle the training of compass."""
-
-        random_key = jax.random.PRNGKey(self.cfg.seed)
-
-        # pre-compile sgd_funcs
-        for new_size, new_norm_factor in zip(
-            self.instance_sizes, self.norm_factors
-        ):
-            if self.cfg.env_name == "tsp":
-                self.cfg.environment.num_cities = new_size
-            elif self.cfg.env_name == "cvrp":
-                self.cfg.environment.num_nodes = new_size
-                self.cfg.environment.norm_factor = new_norm_factor
-
-            environment = hydra.utils.instantiate(self.cfg.environment)
-
-            self.sgd_step_funcs.append(self.get_sgd_step(environment))
-
         @functools.partial(jax.pmap, axis_name="i")
         def n_sgd_steps(training_state):
-
-            def step_func(state: TrainingState, key):
-
-                change_cond = 1 - jnp.sign(
-                    state.num_steps % self.cfg.instance_size_freq
-                )
-
-                new_size_index = jax.random.randint(
-                    key,
-                    (),
-                    minval=0,
-                    maxval=len(self.sgd_step_funcs),
-                )
-
-                new_index = (1 - change_cond) * state.extras[
-                    "instance_size_index"
-                ] + change_cond * new_size_index
-
-                state.extras.update({"instance_size_index": new_index})
-
-                state, metrics = jax.lax.switch(
-                    state.extras["instance_size_index"][0],
-                    self.sgd_step_funcs,
-                    state,
-                )
-
-                return state, metrics
-
-            training_state.key, sub_key = jax.random.split(training_state.key)
-            n_keys = jax.random.split(sub_key, self.cfg.num_jit_steps)
-
             # apply sequentially nb of steps
             training_state, metrics = jax.lax.scan(
-                step_func,
+                lambda state, xs: sgd_step(state),
                 init=training_state,
-                xs=n_keys,
-                # length=self.cfg.num_jit_steps,
+                xs=None,
+                length=self.cfg.num_jit_steps,
             )
 
             # Average metrics over all jit-ted steps.
             metrics = jax.tree_map(lambda x: x.mean(0), metrics)
 
             return training_state, metrics
+
+        self.n_sgd_steps = n_sgd_steps
+
+    def train(self):  # noqa: CCR001
+        """Main method of the trainer class. Handle the training of compass."""
+
+        random_key = jax.random.PRNGKey(self.cfg.seed)
 
         def get_n_steps():
             if self.cfg.num_devices > 1:
@@ -928,8 +743,7 @@ class Trainer:
                     )
 
                     if (
-                        metrics[reward_str]
-                        > training_state.extras["best_reward"]
+                        metrics[reward_str] > training_state.extras["best_reward"]
                         and self.cfg.checkpointing.keep_best_checkpoint
                     ):
                         save_checkpoint(
@@ -942,9 +756,7 @@ class Trainer:
                         extras = self.training_state.extras
                         extras.update(
                             {
-                                "best_reward": jnp.ones_like(
-                                    extras["best_reward"]
-                                )
+                                "best_reward": jnp.ones_like(extras["best_reward"])
                                 * metrics[reward_str]
                             }
                         )
@@ -962,8 +774,7 @@ class Trainer:
                     print(f"Saved checkpoint at step {get_n_steps()}")
 
             if (
-                get_n_steps()
-                % self.cfg.checkpointing.intermediate_saving_frequency
+                get_n_steps() % self.cfg.checkpointing.intermediate_saving_frequency
                 == 0
             ):
                 # save the checkpoints at regular intervals
@@ -982,7 +793,7 @@ class Trainer:
             t = time.time()
 
             # apply n gradient steps - training is here
-            self.training_state, metrics = n_sgd_steps(self.training_state)
+            self.training_state, metrics = self.n_sgd_steps(self.training_state)
 
             jax.tree_map(
                 lambda x: x.block_until_ready(), metrics
