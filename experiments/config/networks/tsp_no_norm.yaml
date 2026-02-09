@@ -1,0 +1,19 @@
+encoder:
+  _target_: compass.networks.TSPTokenizedEncoder
+  num_layers: 6
+  num_heads: 8
+  key_size: 16
+  expand_factor: 4
+  model_size: 128
+  query_chunk_size: 500
+  key_chunk_size: 500
+  use_norm_1: False
+  use_norm_2: False
+
+decoder:
+  _target_: compass.networks.TSPTokenizedDecoder
+  num_heads: 8
+  key_size: 16
+  model_size: ${..encoder.model_size}
+  query_chunk_size: 1000
+  key_chunk_size: 1000

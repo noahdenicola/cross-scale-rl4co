@@ -1,0 +1,29 @@
+THIRD PARTY SOFTWARE NOTICES AND INFORMATION
+
+This repository incorporates components from the following open source projects:
+
+================================================================================
+
+1. COMPASS: Combinatorial Optimization with Policy Adaptation using Latent Space Search
+   - Copyright (c) 2023 InstaDeep Ltd
+   - Source: https://github.com/instadeepai/compass
+   - License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+   - Authors: Felix Chalumeau, Shikha Surana, Clément Bonnet, Nathan Grinsztajn, 
+             Arnu Pretorius, Alexandre Laterre, Thomas D. Barrett
+   - Paper: NeurIPS 2023
+   - Used as: Primary framework and base implementation
+
+2. MEMENTO: Memory-Enhanced Neural Solvers for Efficient Adaptation in CO
+   - Copyright (c) 2024 InstaDeep Ltd
+   - Source: https://github.com/instadeepai/memento
+   - Authors: Felix Chalumeau, Refiloe Shabe, Noah de Nicola, Arnu Pretorius, 
+             Thomas D. Barrett, Nathan Grinsztajn
+   - Used components: Efficient attention mechanisms and network architectures
+   - Relevant files: compass/networks/efficient_attention_utils.py
+                    compass/networks/efficient_mha.py
+
+================================================================================
+
+All third-party software is used in accordance with their respective licenses.
+This derivative work is released under CC BY-NC-SA 4.0 to comply with the 
+ShareAlike requirement.
