@@ -5,14 +5,11 @@ encoder:
   key_size: 16
   expand_factor: 4
   model_size: 128
-  query_chunk_size: 1000
-  key_chunk_size: 1000
 
 decoder:
   _target_: compass.networks.TSPDecoder
   num_heads: 8
   key_size: 16
   model_size: ${..encoder.model_size}
-  query_chunk_size: 1000
-  key_chunk_size: 1000
   eas_training: False
+  name: "decoder"

@@ -12,7 +12,3 @@ package-lock.json
 package.json
 venv/
 analysis.ipynb
-
-.env
-logs/
-__pycache__/

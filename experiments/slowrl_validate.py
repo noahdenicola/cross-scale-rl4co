@@ -54,6 +54,7 @@ def create_logger(cfg) -> EnsembleLogger:
 )
 def run(cfg: omegaconf.DictConfig) -> None:
     # Check and configure the available devices.
+    behavior_dim = cfg.behavior_dim
     slowrl_cfg = cfg.slowrl
 
     available_devices = len(jax.local_devices())
@@ -76,6 +77,7 @@ def run(cfg: omegaconf.DictConfig) -> None:
             random_key=key,
             cfg=slowrl_cfg,
             params=None,
+            behavior_dim=behavior_dim,
             logger=logger,
         )
     else:
@@ -83,37 +85,17 @@ def run(cfg: omegaconf.DictConfig) -> None:
             random_key=key,
             cfg=slowrl_cfg,
             params=None,
+            behavior_dim=behavior_dim,
             logger=logger,
         )
+    print(metrics)
 
-    if metrics:
-        print(metrics)
+    checkpoint_path = slowrl_cfg.checkpointing.restore_path.split("/")
 
-        # send slowrl results to neptune
-        checkpoint_path = slowrl_cfg.checkpointing.restore_path.split("/")
-
-        filename = checkpoint_path[-1] + ".pkl"
-        path = "data/slowrl_results/" + checkpoint_path[-2] + "/" + filename
-        print(path)
-        logger.write_artifact({filename: Path(path).as_posix()})
-
-    # send problems to neptune
-    if slowrl_cfg.problems.print_problems:
-        problem_path = (
-            slowrl_cfg.problems.print_path
-            + str(slowrl_cfg.environment._target_.split(".")[-1][-3:])
-            + str(slowrl_cfg.environment.num_nodes)
-            + ".pkl"
-        )
-        problem_filename = (
-            str(slowrl_cfg.environment._target_.split(".")[-1][-3:])
-            + str(slowrl_cfg.environment.num_nodes)
-            + "_n"
-            + str(slowrl_cfg.problems.num_problems)
-            + ".pkl"
-        )
-
-        logger.write_artifact({problem_filename: Path(problem_path).as_posix()})
+    filename = checkpoint_path[-1] + ".pkl"
+    path = "data/slowrl_results/" + checkpoint_path[-2] + "/" + filename
+    print(path)
+    logger.write_artifact({filename: Path(path).as_posix()})
 
 
 if __name__ == "__main__":

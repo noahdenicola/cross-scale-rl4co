@@ -13,7 +13,9 @@
 # limitations under the License.
 
 from dataclasses import field
-from typing import TYPE_CHECKING, List, Optional, Union
+from typing import TYPE_CHECKING, Optional, Union, List
+
+import chex
 
 if TYPE_CHECKING:
     from dataclasses import dataclass
@@ -24,17 +26,17 @@ else:
 import haiku as hk
 import jax.numpy as jnp
 import jmp
-import omegaconf
 import optax
-from chex import PRNGKey
+from chex import Array, PRNGKey
 from jumanji.environments.routing.cvrp.types import State as StateCVRP
 from jumanji.environments.routing.tsp.types import State as StateTSP
 from jumanji.types import TimeStep
 
-from compass.environments import PoppyEnv
-from compass.environments.cvrp import Observation as ObservationCVRP
 from compass.environments.tsp import Observation as ObservationTSP
+from compass.environments.cvrp import Observation as ObservationCVRP
 from compass.networks.jobshop import JobShopParams
+
+
 
 State = Union[StateTSP, StateCVRP]
 Observation = Union[ObservationTSP, ObservationCVRP]
@@ -45,6 +47,7 @@ class TrainingStatePacking:  # type: ignore
     """Container for data used during training."""
 
     params: JobShopParams
+    behavior_markers: chex.Array
     optimizer_state: optax.OptState
     num_steps: jnp.int32
     key: PRNGKey
@@ -56,6 +59,8 @@ class TrainingStateRouting:  # type: ignore
     """Container for data used during training."""
 
     params: hk.Params
+    decoder_params: hk.Params
+    behavior_markers: chex.Array
     optimizer_state: optax.OptState
     num_steps: jnp.int32
     key: PRNGKey
@@ -95,23 +100,15 @@ def get_policy(use_half=True, is_norm_layer=False):
     if use_half:
         if is_norm_layer:
             # Compute normalisation layers (batch/layer etc) in full precision to avoid instabilities.
-            policy = jmp.Policy(
-                compute_dtype=full, param_dtype=full, output_dtype=half
-            )
+            policy = jmp.Policy(compute_dtype=full, param_dtype=full, output_dtype=half)
         else:
-            policy = jmp.Policy(
-                compute_dtype=half, param_dtype=full, output_dtype=half
-            )
+            policy = jmp.Policy(compute_dtype=half, param_dtype=full, output_dtype=half)
     else:
-        policy = jmp.Policy(
-            compute_dtype=full, param_dtype=full, output_dtype=full
-        )
+        policy = jmp.Policy(compute_dtype=full, param_dtype=full, output_dtype=full)
     return policy
 
 
-def set_policy(
-    modules: Union[List[hk.Module], hk.Module], use_half: bool = True
-):
+def set_policy(modules: Union[List[hk.Module], hk.Module], use_half: bool = True):
     """Set the jmp.Policy of the passed modules.
 
     Args:
@@ -130,17 +127,3 @@ def set_policy(
         policy_norm = get_policy(use_half=True, is_norm_layer=True)
         hk.mixed_precision.set_policy(hk.BatchNorm, policy_norm)
         hk.mixed_precision.set_policy(hk.LayerNorm, policy_norm)
-
-
-def get_size_token_fn(cfg: omegaconf.DictConfig):
-    def size_token(environment: PoppyEnv) -> jnp.ndarray:
-        token = environment.get_problem_size()
-        if cfg.type == "fixed":
-            token = 1
-        elif cfg.type == "log":
-            token = jnp.log(token / 100)
-        else:
-            token *= 1e-3
-        return jnp.array([token])
-
-    return size_token

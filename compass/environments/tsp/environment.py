@@ -21,21 +21,20 @@ from chex import Array
 from jumanji import specs
 from jumanji.environments.routing.tsp.env import TSP
 from jumanji.environments.routing.tsp.types import State
-from jumanji.types import TimeStep, restart, termination, transition
 
-from compass.environments.poppy_env import PoppyEnv
-from compass.environments.tsp.types import Observation
 from compass.environments.tsp.utils import (
     compute_tour_length,
     generate_problem,
-    get_coordinates_augmentations,
+    get_coordinates_augmentations
 )
+from jumanji.types import TimeStep, termination, transition, restart
+
+from compass.environments.poppy_env import PoppyEnv
+from compass.environments.tsp.types import Observation
 
 
 class PoppyTSP(TSP, PoppyEnv):
-    def step(
-        self, state: State, action: chex.Numeric
-    ) -> Tuple[State, TimeStep]:
+    def step(self, state: State, action: chex.Numeric) -> Tuple[State, TimeStep]:
         """
         Run one timestep of the environment's dynamics. Unlike the Jumanji environment
         it assumes that the action taken is legal, which should be if the action masking
@@ -54,7 +53,7 @@ class PoppyTSP(TSP, PoppyEnv):
         return state, timestep
 
     def reset_from_state(
-        self, problem: Array, start_position: jnp.int32
+            self, problem: Array, start_position: jnp.int32
     ) -> Tuple[State, TimeStep]:
         """
         Resets the environment from a given problem instance and start position.
@@ -161,14 +160,10 @@ class PoppyTSP(TSP, PoppyEnv):
         """
 
         def make_termination_timestep(state: State) -> TimeStep:
-            reward = jax.lax.cond(
-                state.visited_mask.sum() == self.num_cities,
-                lambda _: -compute_tour_length(
-                    state.coordinates, state.trajectory
-                ),
-                lambda _: jnp.array(-self.num_cities * jnp.sqrt(2), float),
-                None,
-            )
+            reward = jax.lax.cond(state.visited_mask.sum() == self.num_cities,
+                                  lambda _: -compute_tour_length(state.coordinates, state.trajectory),
+                                  lambda _: jnp.array(-self.num_cities * jnp.sqrt(2), float),
+                                  None)
             return termination(
                 reward=reward,
                 observation=self._state_to_observation(state),
@@ -176,8 +171,7 @@ class PoppyTSP(TSP, PoppyEnv):
 
         def make_transition_timestep(state: State) -> TimeStep:
             return transition(
-                reward=jnp.float32(0),
-                observation=self._state_to_observation(state),
+                reward=jnp.float32(0), observation=self._state_to_observation(state)
             )
 
         return jax.lax.cond(
@@ -201,13 +195,6 @@ class PoppyTSP(TSP, PoppyEnv):
 
     def get_episode_horizon(self) -> int:
         return self.num_cities
-
-    def update_max_capacity(self, max_capacity):
-        # do nothing for tsp
-        return self
-
-    def get_capacity(self):
-        return 0
 
     @staticmethod
     def generate_problem(*args, **kwargs) -> chex.Array:

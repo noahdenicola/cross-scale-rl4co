@@ -1,48 +1,42 @@
 defaults:
   - environment: cvrp
-  - networks: cvrp_pomo
+  - networks: cvrp
   - validation: config_validate_cvrp
   - slowrl: config_slowrl_cvrp
   - eas: config_eas_cvrp
 
-algo_name: "pomo_n_500" # purely descriptive
+algo_name: "compass_500" # purely descriptive
 env_name: "cvrp" # purely descriptive
 
 seed: 0
 num_devices: -1
 
-num_steps: 3150000 # 3160000 # 3150000 # 4600000 # 4416500 # 20000000 # start at 3093000
+num_steps: 3850000 #3960000 #3920000 # 4600000 # 4416500 # 20000000
 batch_size: 8 # TODO: add check it's divisible by num_devices if needed.
 training_sample_size: 32
+behavior_dim: 16
 behavior_amplification: 100
 num_starting_positions: 20
-same_start_position: False
-random_capacities: True
+same_start_position: False # False
 
-training_sizes: [100, 500, 25, -1] # [100, 150, 200, 250, 300, 400, 500]
-tour_lengths: [] # [16, 20, 23, 24.5, 26.5, 30, 32.5]
-scale_factor: 1e-4
-instance_size_freq: 1
-loss:
-  name: "pomo" # "icam", "pomo"
-  k: 20
-  beta: 0.1
-  lr: 1e-5
-  start: 3135750 # 25%
-
-num_jit_steps: 100 # must be multiples of 8, for every multiple of 8 is the number of gradient steps per instance size
+num_jit_steps: 100
 use_half_precision: False
+
+loss: "compass"
+training_sizes: [500] # [100, 150, 200, 250, 300, 400, 500]
+tour_lengths: [] # [16, 20, 23, 24.5, 26.5, 30, 32.5]
+instance_size_freq: 1
 
 checkpoint_freq: 1000
 checkpointing:
-  directory: "checkpoints/cvrp/pomo_new"
+  directory: "checkpoints/cvrp/compass_new"
   checkpoint_fname_load: "checkpoint"
   checkpoint_fname_save: "checkpoint"
   save_checkpoint: True
-  intermediate_saving_frequency: 40000
+  intermediate_saving_frequency: 100000
   keep_best_checkpoint: False
   overwrite_checkpoints: True
-  restore_path: "data/checkpoints/cvrp/pomo" # Path to a checkpoint to be loaded (False -> do not load anything)
+  restore_path: "checkpoints/cvrp/pomo_500" # Path to a checkpoint to be loaded (False -> do not load anything)
   restore_encoder: True # Whether to load the encoder from the checkpoint
   restore_decoder: True # Whether to load the decoder(s) from the checkpoint
   allow_cloned_across_population: True # Whether to clone the decoders
@@ -54,8 +48,13 @@ rollout:
   encoder_pmap_axis: "batch" # 'pop' or 'batch'
   decoder_pmap_axis: "batch" # 'pop' or 'batch'
 
-# use_poppy_objective: True
-# use_poppy_hard_objective: True
+  decoder_conditions:
+    query: true
+    key: true
+    value: true
+
+use_poppy_objective: True
+use_poppy_hard_objective: True
 optimizer:
   encoder:
     lr: 1e-4
@@ -65,12 +64,12 @@ optimizer:
     l2_regularization: 0
   num_gradient_accumulation_steps: 8
 
-validation_freq: 5000
+validation_freq: 50000
 
 logger:
   terminal:
     label: ""
     time_delta: 1
   neptune:
-    name: "POMO-CVRP"
-    project: "-"
+    name: "COMPASS-CVRP"
+    project: "COMBAT"

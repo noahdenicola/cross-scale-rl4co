@@ -1,22 +1,21 @@
 defaults:
   - /environment: cvrp
-  - /networks: cvrp_pomo
+  - /networks: cvrp
 
 num_devices: -1 # Inherit from main.
 use_half_precision: False
 problem_seed: 0
 
 batch_size: 16 #64 #8 #64 # Todo: ensure num_problems, batch_size and num_devices are compatible
-validation_sample_size: 32 # 32
-ref_sample_size: 32
+validation_sample_size: 16 # 32
+ref_sample_size: 16
 
 behavior_amplification: ${..behavior_amplification}
 
 use_augmentations: False
 
-num_starting_points: 50
-same_start_position: False
-
+num_starting_points: 100
+same_start_position: ${..same_start_position}
 compute_expensive_metrics: False
 
 rollout:
@@ -25,8 +24,13 @@ rollout:
   encoder_pmap_axis: "batch" # 'pop' or 'batch'
   decoder_pmap_axis: "batch" # 'pop' or 'batch'
 
+  decoder_conditions:
+    query: true
+    key: true
+    value: true
+
 checkpointing:
-  restore_path: "checkpoints/cvrp/pomo_new"
+  restore_path: "checkpoints/cvrp/compass_new"
   checkpoint_fname_load: "checkpoint"
 
 problems:

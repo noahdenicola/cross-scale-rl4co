@@ -20,7 +20,6 @@ import haiku as hk
 import jax
 import jax.numpy as jnp
 from omegaconf import OmegaConf
-
 from compass.networks.jobshop import JobShopParams
 
 

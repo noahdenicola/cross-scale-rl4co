@@ -170,15 +170,6 @@ class PoppyCVRP(Environment[State], PoppyEnv):
     def get_max_start(self) -> int:
         return self.num_nodes
 
-    def update_max_capacity(self, max_capacity: int):
-        if max_capacity is not None:
-            self.max_capacity = max_capacity
-            self.norm_factor = max_capacity
-        return self
-
-    def get_capacity(self):
-        return self.max_capacity
-
     def action_spec(self) -> specs.Array:
         """
         Returns the action spec.

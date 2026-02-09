@@ -1,0 +1,237 @@
+environment:
+  _target_: compass.environments.PoppyTSP
+  num_cities: 200
+networks:
+  encoder:
+    _target_: compass.networks.TSPEncoder
+    num_layers: 6
+    num_heads: 8
+    key_size: 16
+    expand_factor: 4
+    model_size: 128
+    query_chunk_size: 500
+    key_chunk_size: 500
+  decoder:
+    _target_: compass.networks.TSPConditionedDecoder
+    num_heads: 8
+    key_size: 16
+    model_size: ${..encoder.model_size}
+    query_chunk_size: 1000
+    key_chunk_size: 1000
+validation:
+  environment:
+    _target_: compass.environments.PoppyTSP
+    num_cities: 200
+  networks:
+    encoder:
+      _target_: compass.networks.TSPEncoder
+      num_layers: 6
+      num_heads: 8
+      key_size: 16
+      expand_factor: 4
+      model_size: 128
+      query_chunk_size: 500
+      key_chunk_size: 500
+    decoder:
+      _target_: compass.networks.TSPConditionedDecoder
+      num_heads: 8
+      key_size: 16
+      model_size: ${..encoder.model_size}
+      query_chunk_size: 1000
+      key_chunk_size: 1000
+  num_devices: -1
+  use_half_precision: false
+  problem_seed: 0
+  batch_size: 4
+  validation_sample_size: 16
+  ref_sample_size: 16
+  behavior_amplification: ${..behavior_amplification}
+  use_augmentations: false
+  num_starting_points: 100
+  same_start_position: ${..same_start_position}
+  compute_expensive_metrics: false
+  rollout:
+    policy:
+      temperature: 0
+    encoder_pmap_axis: batch
+    decoder_pmap_axis: batch
+    decoder_conditions:
+      query: true
+      key: true
+      value: true
+  checkpointing:
+    restore_path: checkpoints/tsp/compass_mid_final
+    checkpoint_fname_load: checkpoint
+  problems:
+    load_problem: false
+    load_path: data/validation_sets/tsp100_test_seed1234.pkl
+    num_problems: 256
+slowrl:
+  environment:
+    _target_: compass.environments.PoppyTSP
+    num_cities: 200
+  networks:
+    encoder:
+      _target_: compass.networks.TSPEncoder
+      num_layers: 6
+      num_heads: 8
+      key_size: 16
+      expand_factor: 4
+      model_size: 128
+      query_chunk_size: 500
+      key_chunk_size: 500
+    decoder:
+      _target_: compass.networks.TSPConditionedDecoder
+      num_heads: 8
+      key_size: 16
+      model_size: ${..encoder.model_size}
+      query_chunk_size: 1000
+      key_chunk_size: 1000
+  num_devices: -1
+  use_half_precision: false
+  problem_seed: 0
+  batch_size: 64
+  validation_pop_size: 16
+  ref_pop_size: 16
+  behavior_amplification: ${..behavior_amplification}
+  use_augmentations: false
+  num_starting_points: 100
+  same_start_position: false
+  compute_expensive_metrics: false
+  budget: 1600
+  shift_scale: 0
+  cmaes_sigma: 100.0
+  num_cmaes_states: 2
+  new_acting_keys: true
+  update_behavior_markers: true
+  use_cmaes: true
+  use_poppy_strategy: false
+  strategy: behavior-cmaes
+  rollout:
+    policy:
+      temperature: 0.1
+    encoder_pmap_axis: batch
+    decoder_pmap_axis: batch
+    decoder_conditions:
+      query: true
+      key: true
+      value: true
+  checkpointing:
+    restore_path: checkpoints/tsp/compass_new
+    checkpoint_fname_load: checkpoint
+  problems:
+    load_problem: false
+    load_path: data/validation_sets/tsp150_test_small_seed1235.pkl
+    num_problems: 512
+eas:
+  environment:
+    _target_: compass.environments.PoppyTSP
+    num_cities: 200
+  networks:
+    encoder:
+      _target_: compass.networks.TSPEncoder
+      num_layers: 6
+      num_heads: 8
+      key_size: 16
+      expand_factor: 4
+      model_size: 128
+    decoder:
+      _target_: compass.networks.TSPDecoder
+      num_heads: 8
+      key_size: 16
+      model_size: ${..encoder.model_size}
+      name: decoder
+  num_devices: -1
+  use_half_precision: false
+  problem_seed: 0
+  batch_size: 64
+  use_augmentations: false
+  num_starting_points: -1
+  compute_expensive_metrics: false
+  use_poppy_strategy: false
+  budget: 1600
+  imitation_coef: 0.0058
+  optimizer:
+    learning_rate: 0.0032
+    num_gradient_accumulation_steps: 8
+  policy:
+    temperature: 1
+  checkpointing:
+    restore_path: data/v1_models/tsp/pomo
+    checkpoint_fname_load: checkpoint
+  problems:
+    load_problem: false
+    load_path: data/validation/tsp100_test_seed1234.pkl
+    num_problems: 1024
+algo_name: compass_n
+env_name: tsp
+seed: 0
+num_devices: 8
+num_steps: 5650000
+batch_size: 8
+training_sample_size: 64
+behavior_dim: 16
+behavior_amplification: 100
+num_starting_positions: 20
+same_start_position: false
+num_jit_steps: 100
+use_half_precision: false
+loss: compass
+training_sizes:
+- 100
+- 150
+- 200
+- 250
+- 300
+- 400
+- 500
+tour_lengths:
+- 8
+- 9.5
+- 11
+- 12
+- 13
+- 15.5
+- 17
+instance_size_freq: 1
+checkpoint_freq: 1000
+checkpointing:
+  directory: checkpoints/tsp/compass_new
+  checkpoint_fname_load: checkpoint
+  checkpoint_fname_save: checkpoint
+  save_checkpoint: true
+  intermediate_saving_frequency: 50000
+  keep_best_checkpoint: false
+  overwrite_checkpoints: true
+  restore_path: checkpoints/tsp/compass_train
+  restore_encoder: true
+  restore_decoder: true
+  allow_cloned_across_population: true
+  restore_optimizer: false
+rollout:
+  policy:
+    temperature: 1
+  encoder_pmap_axis: batch
+  decoder_pmap_axis: batch
+  decoder_conditions:
+    query: true
+    key: true
+    value: true
+use_poppy_objective: true
+use_poppy_hard_objective: true
+optimizer:
+  encoder:
+    lr: 0.0001
+    l2_regularization: 1.0e-06
+  decoder:
+    lr: 0.0001
+    l2_regularization: 0
+  num_gradient_accumulation_steps: 8
+validation_freq: 500
+logger:
+  terminal:
+    label: ''
+    time_delta: 1
+  neptune:
+    name: COMPASS-TSP
+    project: COMBAT

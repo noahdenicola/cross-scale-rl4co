@@ -21,10 +21,10 @@ import jax.random as random
 import omegaconf
 
 from compass.utils import (
-    spread_over_devices,
     get_acting_keys,
     get_start_positions,
     prepare_problem_batch,
+    spread_over_devices,
 )
 
 
@@ -134,7 +134,6 @@ def get_instances(
         acting_keys = spread_over_devices(acting_keys)
         if same_start_position:
             start_positions = jnp.zeros_like(start_positions)
-
     else:
         num_devices = len(jax.local_devices())
         problems, start_positions, acting_keys = jax.vmap(
